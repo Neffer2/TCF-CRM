@@ -320,6 +320,12 @@
                                 </table>
                             </div>
 
+                            <div class="form-gruop mb-0">
+                                <embed wire:key="pdf-{{ $selectedAnticipo->id }}"
+                                    src="{{ route('anticipos.pdf', $selectedAnticipo->id) }}"
+                                    width="100%" height="900" type="application/pdf">
+                            </div>
+
                             <div class="form-group mb-3">
                                 <label for="justificacion_productor" class="form-control-label text-xs font-weight-bold text-primary">
                                     Justificacion del productor

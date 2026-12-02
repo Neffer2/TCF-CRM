@@ -70,12 +70,8 @@ trait Email
     public $tesoreria = [
         [
             'name'=> 'Tesorería',
-            'email'=> 'tesoreria@bullmarketing.com.co'
+            'email'=> 'crm.Ligia.Torres@bullmarketing.com.co'
         ],
-        [
-            'name'=> 'Tesorería',
-            'email'=> 'Ligia.Torres@bullmarketing.com.co'
-        ]
     ];
 
     /* PRESUPEUSTOS */

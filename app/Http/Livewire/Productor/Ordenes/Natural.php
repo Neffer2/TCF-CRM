@@ -550,6 +550,9 @@ class Natural extends Component
 
     // Calcula los límites de cantidad y valores para el item seleccionado
     public function getItemLimite(){
+        if (empty($this->item_presupuesto) || empty($this->item_presupuesto)){
+            return;
+        }
         // Trae información del item seleccionado
         $item_info = $this->items_presupuesto->where('id', $this->item_presupuesto)->first();
 
