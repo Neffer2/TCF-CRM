@@ -97,7 +97,7 @@ class AnticipoJuridico extends Component
             'oc_id'               => $orden->id,
             'porcentaje_anticipo' => $this->porcentaje_anticipo,
             'total_anticipo'      => $total,
-            'estado_id'           => 2,
+            'estado_id'           => 3,
             'fecha_solicitud'     => now(),
             'productor_id'        => $productorId,
             'justificacion_productor' => $this->justificacion_productor,
@@ -119,7 +119,7 @@ class AnticipoJuridico extends Component
             $this->queriedAnticipo->update([
                 'porcentaje_anticipo' => $this->porcentaje_anticipo,
                 'total_anticipo'      => $total,
-                'estado_id'           => 2,
+                'estado_id'           => 3,
                 'fecha_aprobacion'    => now(),
             ]);
 
