@@ -47,6 +47,7 @@ class Edit extends Component
     public $stored; // Registro almacenado
     public $id_gestion; // ID de la gestión comercial
     public $valor_guardado = 0; // Valor original guardado
+    public $estadoOriginal;
 
     public $proyecto_id; // ID del proyecto
 
@@ -70,6 +71,7 @@ class Edit extends Component
         $this->valor_guardado = $stored->valor_original;
         $this->estado = $stored->id_estado;
         $this->cuenta = $stored->id_cuenta;
+        $this->estadoOriginal = $stored->id_estado;
 
         // Si existe gestión, asigna el número de participaciones
         if ($stored->gestion){
@@ -125,6 +127,12 @@ class Edit extends Component
 
     // Valida y actualiza el estado del proyecto
     public function updatedEstado(){
+
+        if ($this->estadoOriginal == 1) {
+            $this->estado = $this->estadoOriginal;
+            return;
+        }
+
         $this->validate([
             'estado' => 'numeric',
         ]);

@@ -1,5 +1,10 @@
 <div x-data="">
-    @if (( $estadoValidator != 2 && $estadoValidator != 4) || Auth::user()->rol == 1)
+    @if ($soloLectura)
+        <div class="alert alert-info" role="status">Base comercial cerrada. El presupuesto es de solo lectura.</div>
+    @endif
+    @if (!$presupuesto)
+        <p>No hay presupuesto registrado para esta gestión.</p>
+    @elseif ($soloLectura || ( $estadoValidator != 2 && $estadoValidator != 4) || Auth::user()->rol == 1)
         <div class="card card-frame p-3">
             <div class="row justify-content-md-center mb-3">
                 <div class="col-md-3">
@@ -77,28 +82,28 @@
                                 <tr>
                                     <td class="font-weight-bold font-table">IMPREVISTOS</td>
                                     <td class="font-table">
-                                        <input type="text" wire:model.lazy="imprevistos" placeholder="%" @if (Auth::user()->rol == 1) disabled @endif
+                                        <input type="text" wire:model.lazy="imprevistos" placeholder="%" @if ($soloLectura || Auth::user()->rol == 1) disabled @endif
                                         class="@error('imprevistos') invalid-input @enderror">
                                     </td>
                                 </tr>
                                 <tr>
                                     <td class="font-weight-bold font-table">ADMINISTRACI&Oacute;N</td>
                                     <td class="font-table">
-                                        <input type="text" wire:model.lazy="administracion" placeholder="%" @if (Auth::user()->rol == 1) disabled @endif
+                                        <input type="text" wire:model.lazy="administracion" placeholder="%" @if ($soloLectura || Auth::user()->rol == 1) disabled @endif
                                         class="@error('administracion') invalid-input @enderror">
                                     </td>
                                 </tr>
                                 <tr>
                                     <td class="font-weight-bold font-table">FEE AGENCIA</td>
                                     <td class="font-table">
-                                        <input type="text" wire:model.lazy="fee" placeholder="%" @if (Auth::user()->rol == 1) disabled @endif
+                                        <input type="text" wire:model.lazy="fee" placeholder="%" @if ($soloLectura || Auth::user()->rol == 1) disabled @endif
                                         class="@error('fee') invalid-input @enderror">
                                     </td>
                                 </tr>
                                 <tr>
                                     <td class="font-weight-bold font-table">TIEMPO</td>
                                     <td class="font-table">
-                                        <input type="text" wire:model.lazy="tiempoFactura" placeholder="" @if (Auth::user()->rol == 1) disabled @endif
+                                        <input type="text" wire:model.lazy="tiempoFactura" placeholder="" @if ($soloLectura || Auth::user()->rol == 1) disabled @endif
                                         class="@error('tiempoFactura') invalid-input @enderror">
                                     </td>
                                 </tr>
@@ -113,7 +118,7 @@
                                 <tr>
                                     <td class="font-weight-bold font-table">NOTAS</td>
                                     <td class="font-table">
-                                        <textarea wire:model.lazy="notas" cols="55" rows="8" @if (Auth::user()->rol == 1) disabled @endif></textarea>
+                                        <textarea wire:model.lazy="notas" cols="55" rows="8" @if ($soloLectura || Auth::user()->rol == 1) disabled @endif></textarea>
                                     </td>
                                 </tr>
                             </table>
@@ -137,7 +142,7 @@
                             </div>
                             <div class="card-body p-2">
                                 <div class="form-group">
-                                    <textarea name="justificacion" @if(Auth::user()->rol == 1) disabled @endif id="justificacion" cols="10" rows="2" class="form-control" wire:model="justificacion" class="form-control @error('justificacion') is-invalid @elseif(strlen($justificacion) > 0) is-valid @enderror"></textarea>
+                                    <textarea name="justificacion" @if($soloLectura || Auth::user()->rol == 1) disabled @endif id="justificacion" cols="10" rows="2" class="form-control" wire:model="justificacion" class="form-control @error('justificacion') is-invalid @elseif(strlen($justificacion) > 0) is-valid @enderror"></textarea>
                                     @error('justificacion')
                                     <small id="justificacion" class="text-danger bold">
                                         {{ $message }}
@@ -225,7 +230,7 @@
                                     
                                     {{-- Emitir evento global a Livewire para disparar 'marcarVisto' --}}
                                     <button class="btn bg-gradient-info w-100 mb-0" 
-                                            wire:click="marcarComoVisto({{ $presupuesto->id_gestion }})"
+                                            wire:click="marcarComoVisto"
                                             wire:loading.attr="disabled">
                                         <i class="fas fa-check-circle me-1"></i> Confirmar Revisión
                                     </button>
@@ -336,7 +341,7 @@
             <table class="table mb-0">
                 <thead>
                 <tr>
-                    @if(Auth::user()->rol == 2)
+                    @if(!$soloLectura && Auth::user()->rol == 2)
                     <th class="font-weight-bold font-table bg-gradient-info text-white"></th>
                     @endif
                     <th class="font-weight-bold font-table bg-gradient-info text-white" >COD</th>
@@ -364,12 +369,12 @@
                         <th class="font-weight-bold font-table bg-rentabilidad text-white">RENTABILIDAD</th>
                     @endif
 
-                    @if (Auth::user()->rol != 1)
+                    @if (!$soloLectura && Auth::user()->rol != 1)
                         <th colspan="3" class="font-weight-bold font-table bg-gradient-primary text-white">ACCIONES</th>
                     @endif
                 </tr>
                 </thead>
-                <tbody id="sortable-body">
+                <tbody @unless($soloLectura) id="sortable-body" @endunless>
                 @foreach ($items as $key => $item)
                     @if ($item->evento)
                         {{-- ================= CASO 0: EVENTOS ================= --}}
@@ -378,7 +383,7 @@
                             <td colspan="@if ($rentabilidadView) 16 @else 13 @endif" class="text-center">
                                 {{ $item->descripcion }}
                             </td>
-                            @if (Auth::user()->rol != 1)
+                            @if (!$soloLectura && Auth::user()->rol != 1)
                                 <td><button wire:click="deleteItem({{ $item->id }})">✖️</button></td>
                                 <td><button wire:click="getDataEdit({{ $item->id }})">📝</button></td>
                             @endif
@@ -461,12 +466,14 @@
                             </tr>
 
                         {{-- ================= CONDICIÓN 3: ROL 2 / COMERCIAL (Evalúa 'actualizado' + Acciones adicionales) ================= --}}
-                        @elseif ($userRol == 2)
+                        @elseif ($userRol == 2 || $soloLectura)
                             <tr wire:key="item-{{ $item->id }}" data-id="{{ $item->id }}"
                                 class="{{ $item->actualizado > 0 ? 'text-white' : '' }}"
                                 style="background-color: {{ $item->actualizado == 2 ? '#6f42c1' : ($item->actualizado == 1 ? '#ffbb17' : ($item->actualizado == 3 ? '#e65c00' : 'transparent')) }};">
 
-                                <td class="text-center cursor-move drag-handle">☰</td>
+                                @unless($soloLectura)
+                                    <td class="text-center cursor-move drag-handle">☰</td>
+                                @endunless
                                 <td class="font-weight-bold font-table">{{ $item->cod }}</td>
                                 <td class="font-weight-bold font-table">{{ $item->num_item }}</td>
                                 <td class="font-weight-bold font-table">{{ $item->cantidad }}</td>
@@ -497,9 +504,10 @@
                                 @endif
                                 <td class="font-weight-bold">
                                     <div class="form-check">
-                                        <input wire:change="changeDisponibilidad({{ $item->id }})" class="form-check-input" type="checkbox" @if ($item->disponible) checked @endif>
+                                        <input @if ($soloLectura) disabled @endif wire:change="changeDisponibilidad({{ $item->id }})" class="form-check-input" type="checkbox" @if ($item->disponible) checked @endif>
                                     </div>
                                 </td>
+                                @unless($soloLectura)
                                 <td class="font-weight-bold font-table">
                                     @if (!$presupuesto->cod_cc)
                                         <button wire:click="deleteItem({{ $item->id }})">✖️</button>
@@ -508,6 +516,7 @@
                                 <td class="font-weight-bold font-table">
                                     <button wire:click="getDataEdit({{ $item->id }})">📝</button>
                                 </td>
+                                @endunless
                             </tr>
                         @endif
                     @endif
@@ -518,6 +527,7 @@
         <div class="card card-frame p-3">
             <div class="row mt-2">
                 @if (Auth::user()->rol == 2 || Auth::user()->rol == 5)
+                    @unless($soloLectura)
                     <div class="col-md-11 p-2">
                         <div class="row gy-0 mb-3" style="gap: 5px 0">
                             <div class="col-md-2">
@@ -720,7 +730,7 @@
                             <div class="col-md-3">
                                 <div class="form-group mb-0">
                                     <label for="justificacion">JUSTIFICACI&Oacute;N</label>
-                                    <textarea name="justificacion" @if(Auth::user()->rol == 1) disabled @endif id="justificacion" cols="5" rows="2" class="form-control"
+                                    <textarea name="justificacion" @if($soloLectura || Auth::user()->rol == 1) disabled @endif id="justificacion" cols="5" rows="2" class="form-control"
                                               wire:model="justificacion" class="form-control @error('justificacion') is-invalid @elseif(strlen($justificacion) > 0) is-valid @enderror"
                                               @if($presupuesto->cod_cc) placeholder="Explícale a compras tu presupuesto." @else placeholder="Si es necesario, explícale a compras tu presupuesto." @endif></textarea>
                                     @error('justificacion')
@@ -733,7 +743,12 @@
                         </div>
                     </div>
 
+                    @else
+                        <p>Justificación: {{ $justificacion }}</p>
+                    @endunless
+
                     <div class="col-md-8 d-flex p-2">
+                        @unless($soloLectura)
                         <button wire:click="new_item" class="btn btn-icon btn-3 bg-gradient-warning mb-0 me-1" type="button">
                             <span class="btn-inner--icon"><i class="ni ni-fat-add"></i></span>
                             <span class="btn-inner--text">Item</span>
@@ -748,6 +763,7 @@
                             <span class="btn-inner--icon"><i class="ni ni-ruler-pencil"></i></span>
                             <span class="btn-inner--text">Editar</span>
                         </button>
+                        @endunless
                         <button class="btn btn-icon btn-3 bg-gradient-success mb-0 me-1" data-bs-toggle="modal" data-bs-target="#staticBackdrop" type="button">
                             <span class="btn-inner--icon"><i class="ni ni-single-copy-04"></i></span>
                             <span class="btn-inner--text">Exportar</span>
@@ -800,7 +816,8 @@
                         </div>
                     </div>
 
-                    <div class="col-md-4 d-flex justify-content-end p-2"ñ>
+                    @unless($soloLectura)
+                    <div class="col-md-4 d-flex justify-content-end p-2">
                         <button class="btn btn-icon btn-3 bg-gradient-warning mb-0 me-1" type="button" data-bs-toggle="modal" data-bs-target="#exampleModal" wire:loading.attr="disabled">
                             <span class="btn-inner--icon"><i class="ni ni-check-bold"></i></span>
                             <span class="btn-inner--text">Enviar a aprobaci&oacute;n</span>
@@ -827,6 +844,7 @@
                             </div>
                         </div>
                     </div>
+                    @endunless
                 @elseif (Auth::user()->rol == 1)
                     @if ($estadoValidator == 2)
                         {{-- CONTROLLER --}}

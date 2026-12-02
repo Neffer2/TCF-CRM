@@ -130,19 +130,21 @@
                     @endfor
                 </div>
                 <hr class="horizontal dark mb-3">
-                <div class="col-md-6"> 
+                <div class="col-md-6">
                     <div class="form-group">
                         <label for="estado">Estado:</label>
-                        <select type="text" id="estado" class="form-control @error('estado') is-invalid @elseif(strlen($estado) > 0) is-valid @enderror" value="{{ old('estado') }}" wire:model.lazy="estado" required>
+                        <select id="estado"
+                                class="form-control @error('estado') is-invalid @elseif(strlen($estado) > 0) is-valid @enderror"
+                                wire:model.lazy="estado"
+                                {{ $estadoOriginal == 1 ? 'disabled' : '' }}
+                                required>
                             <option value="">Seleccionar</option>
-                            @foreach ($estados as $estado)
-                                <option value="{{ $estado->id }}">{{ $estado->description }}</option>
+                            @foreach ($estados as $item)
+                                <option value="{{ $item->id }}">{{ $item->description }}</option>
                             @endforeach
-                        </select>    
+                        </select>
                         @error('estado')
-                            <div id="estado" class="invalid-feedback">
-                                {{ $message }} 
-                            </div>
+                            <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
                     </div>
                 </div>

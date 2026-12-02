@@ -12,6 +12,7 @@ use App\Rules\CentroCostos;
 use App\Rules\SameCategory;
 use App\Rules\PrestoConsumido;
 use Illuminate\Support\Facades\Auth;
+use App\Models\Base_comercial;
 use App\Models\GestionComercial;
 use App\Models\Mes;
 use App\Models\Año;
@@ -101,6 +102,23 @@ class Presupuesto extends Component
 
     public $listeners = ['itemsReordered' => 'updateOrden'];
 
+    private function soloLectura(): bool
+    {
+        return in_array(Auth::user()->rol, [2, 5])
+            && Base_comercial::where('id_gestion', $this->id_gestion)
+                ->where('id_estado', 1)->exists();
+    }
+
+    private function verificarEdicion(): void
+    {
+        abort_if($this->soloLectura(), 403, 'La base comercial está cerrada.');
+    }
+
+    public function updating($campo)
+    {
+        abort_if(in_array(explode('.', $campo)[0], ['id_gestion', 'presupuesto_id', 'presupuesto', 'selected_item']), 403);
+    }
+
     // Renderiza la vista principal del presupuesto
     public function render()
     {
@@ -111,6 +129,7 @@ class Presupuesto extends Component
             ->get();
 
         return view('livewire.com.presupuesto.presupuesto', [
+            'soloLectura' => $this->soloLectura(),
             'clientesParametros' => $clientesParametros
             ]);
     }
@@ -119,6 +138,9 @@ class Presupuesto extends Component
     public function mount(){
         $validator = PresupuestoProyecto::where('id_gestion', $this->id_gestion)->first();
         if (is_null($validator)){
+            if ($this->soloLectura()) {
+                return;
+            }
             // Si no existe presupuesto, lo crea
             $presupuesto = new PresupuestoProyecto;
             $presupuesto->id_gestion = $this->id_gestion;
@@ -161,6 +183,7 @@ class Presupuesto extends Component
 
     // Agrega un nuevo ítem al presupuesto
     public function new_item(){
+        $this->verificarEdicion();
         $presto = PresupuestoProyecto::where('id_gestion', $this->id_gestion)->first();
 
         $this->validate([
@@ -229,6 +252,7 @@ class Presupuesto extends Component
 
     // Agrega un nuevo evento al presupuesto (ítem especial)
     public function new_event(){
+        $this->verificarEdicion();
         $this->validate([
             'descripcion' => ['required']
         ]);
@@ -311,7 +335,9 @@ class Presupuesto extends Component
             $presto->costos_proy    = $this->costosProyecto;
             $presto->margen_proy    = $this->margenProyecto;
             $presto->margen_bruto   = $this->margenBruto;
-            $presto->save();
+            if (!$this->soloLectura()) {
+                $presto->save();
+            }
 
             $this->centroCostos  = optional($this->presupuesto)->cod_cc;
             $this->imprevistos   = $presto->imprevistos;
@@ -334,6 +360,7 @@ class Presupuesto extends Component
 
     // Actualiza la información de facturación y recarga métricas
     public function updateInfoFactura(){
+        $this->verificarEdicion();
         $presto = PresupuestoProyecto::where('id_gestion', $this->id_gestion)->first();
         $presto->imprevistos = $this->imprevistos;
         $presto->administracion = $this->administracion;
@@ -374,13 +401,15 @@ class Presupuesto extends Component
 
     // Cambia la disponibilidad de un ítem
     public function changeDisponibilidad($id){
-        $item = ItemPresupuesto::find($id);
+        $this->verificarEdicion();
+        $item = ItemPresupuesto::where('presupuesto_id', $this->presupuesto_id)->findOrFail($id);
         $item->disponible = !$item->disponible;
         $item->update();
         $this->refresh();
     }
 
     public function updateOrden($orderedIds) {
+        $this->verificarEdicion();
 
         $orderedIds = array_filter($orderedIds, function ($id) {
             return !is_null($id) && $id !== '';
@@ -400,6 +429,8 @@ class Presupuesto extends Component
                 ->orderBy('orden')
                 ->pluck('id')
                 ->toArray();
+
+            abort_if(array_diff($orderedIds, $todosLosIds), 403);
 
             // 2. Filtra los que NO vinieron en el array arrastrado (ej. eventos fijos,
             //    o cualquier fila que el JS no haya reportado).
@@ -445,7 +476,8 @@ class Presupuesto extends Component
 
     // Elimina un ítem del presupuesto
     public function deleteItem($id){
-        ItemPresupuesto::destroy($id);
+        $this->verificarEdicion();
+        ItemPresupuesto::where('presupuesto_id', $this->presupuesto_id)->findOrFail($id)->delete();
         $this->refresh();
     }
 
@@ -457,6 +489,7 @@ class Presupuesto extends Component
 
     // Carga los datos de un ítem para edición
     public function getDataEdit($id){
+        $this->verificarEdicion();
         $this->selected_item = [];
         foreach ($this->items as $item) {
             if ($item->id == $id) {
@@ -487,7 +520,7 @@ class Presupuesto extends Component
         return $this->hasMany(ItemPresupuesto::class, 'presupuesto_id');
     }
 
-    public function actualizarItem($id, array $nuevosDatos)
+    private function actualizarItem($id, array $nuevosDatos)
     {
         $item = ItemPresupuesto::findOrFail($id);
 
@@ -502,13 +535,14 @@ class Presupuesto extends Component
 
     // Guarda los cambios al editar un ítem
     public function actionEdit(){
+        $this->verificarEdicion();
         $presto = PresupuestoProyecto::where('id_gestion', $this->id_gestion)->first();
 
         if (is_null($this->selected_item)){
             return redirect()->back()->withErrors('Ningún elemento seleccionado')->withInput();
         }
 
-        $itemOriginal = ItemPresupuesto::find($this->selected_item->id);
+        $itemOriginal = ItemPresupuesto::where('presupuesto_id', $this->presupuesto_id)->find($this->selected_item->id);
 
         if (!$itemOriginal) {
             return redirect()->back()->withErrors('El elemento no existe.');
@@ -768,6 +802,7 @@ class Presupuesto extends Component
 
     // Envía el presupuesto a Validación del lider comercial
     public function aprobacion(){
+        $this->verificarEdicion();
         // Si es actualización, justificación es obligatoria
         if ($this->presupuesto->cod_cc){
             $this->validate([
@@ -789,6 +824,7 @@ class Presupuesto extends Component
 
     // Guarda la gestión de validación del Lider Comercial
     public function validacionLiderComercial() {
+        $this->verificarEdicion();
         $presto = PresupuestoProyecto::where('id_gestion', $this->id_gestion)->first();
 
         if (!$presto) {
@@ -815,6 +851,7 @@ class Presupuesto extends Component
 
     // Guarda la gestión de validación de Gerencia
     public function validacionGerencia() {
+        $this->verificarEdicion();
         $presto = PresupuestoProyecto::where('id_gestion', $this->id_gestion)->first();
 
         if (!$presto) {
@@ -843,7 +880,7 @@ class Presupuesto extends Component
     }
 
     // Marca el presupuesto como editable
-    public function setEnEdicion($presto){
+    private function setEnEdicion($presto){
         if ($presto->estado_id != 3){
             $presto->estado_id = 3;
             $presto->update();
@@ -852,6 +889,7 @@ class Presupuesto extends Component
 
     // Actualiza el centro de costos y recalcula valores
     public function updateCentro(){
+        $this->verificarEdicion();
         if (!$this->presupuesto->cod_cc) {
             $this->calcularCentroCostos();
         }
@@ -928,7 +966,7 @@ class Presupuesto extends Component
     }
 
     // Recalcula los valores de la base comercial y gestión comercial
-    public function reCalculate($presupuesto){
+    private function reCalculate($presupuesto){
         $prestosCom = [];
 
         // Actualiza el valor de la gestión comercial
@@ -963,6 +1001,7 @@ class Presupuesto extends Component
 
     // Rechaza el presupuesto y guarda la justificación
     public function rechazar(){
+        $this->verificarEdicion();
         $presupuesto = PresupuestoProyecto::where('id_gestion', $this->id_gestion)->first();
 
         if ($presupuesto->estado_id == 4) {
@@ -1314,9 +1353,10 @@ class Presupuesto extends Component
         }
     }
     
-    public function marcarComoVisto($id_gestion = null)
+    public function marcarComoVisto()
     {
-        $id = $id_gestion ?? $this->id_gestion;
+        $this->verificarEdicion();
+        $id = $this->id_gestion;
 
         if ($id) {
             $presto = PresupuestoProyecto::where('id_gestion', $id)->first();

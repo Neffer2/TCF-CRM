@@ -24,11 +24,11 @@
                     <input type="text" wire:model="nomProyecto" class="form-control" placeholder="Nombre del proyecto">
                 </div>
                 <div class="form-group col-md-2">
-                    <label for="comercial">Estado:</label> 
-                    <select wire:model="estado" class="form-control">
+                    <label for="estado">Estado: jsjs</label>
+                    <select id="estado" wire:model="estado" class="form-control" {{ $estado == 1 ? 'disabled' : '' }}>
                         <option value="">Seleccionar</option>
-                        @foreach ($estados as $estado)
-                            <option value="{{ $estado->id }}">{{ $estado->description }}</option>
+                        @foreach ($estados as $item)
+                            <option value="{{ $item->id }}">{{ $item->description }}</option>
                         @endforeach
                     </select>
                 </div>

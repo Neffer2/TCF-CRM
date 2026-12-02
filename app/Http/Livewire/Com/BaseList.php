@@ -62,7 +62,8 @@ class BaseList extends Component
     }
 
     // Al montar el componente, inicializa los datos y filtros
-    public function mount ($user_id){
+    public function mount($user_id)
+    {
         $this->user_id = $user_id;
         $this->getEstados();
         $this->getCuentas();
