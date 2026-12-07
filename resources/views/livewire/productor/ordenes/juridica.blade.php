@@ -231,7 +231,7 @@
                             @endphp
                             <a href="{{ asset("storage/$archivo_gr") }}" target="_blank" class="">
                                 <span class="btn-inner--icon"><i class="ni ni-single-copy-04"></i></span>
-                                <span class="btn-inner--text">Archivo GR</span>
+                                <span class="btn-inner--text">Archivo {{ $orden_compra->gr ?? 'N/A'}}</span>
                             </a>
                         </div>
                     </div>
@@ -356,7 +356,7 @@
                             @endphp
                             <a href="{{ asset("storage/$archivo_gr") }}" target="_blank" class="">
                                 <span class="btn-inner--icon"><i class="ni ni-single-copy-04"></i></span>
-                                <span class="btn-inner--text">Archivo GR</span>
+                                <span class="btn-inner--text">Archivo {{ $orden_compra->gr ?? 'N/A'}}</span>
                             </a>
                         </div>
                         <div class="form-group">
