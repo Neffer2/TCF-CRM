@@ -202,8 +202,11 @@
         </tr>
     </table>
 
+    <h2>Detalles de pago</h2>
+    <div style="white-space: normal; word-wrap: break-word;">{{ $a->detalles_pago ?? 'Sin registrar' }}</div>
+
     {{-- APROBACIONES --}}
-    <h2>Aprobaciones</h2>
+    <h2>Aprobaciones del anticipo</h2>
     <table class="grid firmas">
         <thead>
             <tr>
@@ -230,6 +233,14 @@
                 </tr>
             @endif
 
+            @foreach ($a->aprobadores_formato ?? [] as $firma)
+                <tr>
+                    <td class="paso">{{ $firma['cargo'] }}</td>
+                    <td>{{ $firma['nombre'] }}</td>
+                    <td>{{ $fecha($firma['fecha']) }}</td>
+                    <td class="sub">Aprobado</td>
+                </tr>
+            @endforeach
             @foreach ($aprobaciones as $ap)
                 <tr class="{{ $loop->odd ? 'par' : '' }}">
                     <td class="paso">{{ $puesto[$ap->accion] ?? $ap->accion }}</td>

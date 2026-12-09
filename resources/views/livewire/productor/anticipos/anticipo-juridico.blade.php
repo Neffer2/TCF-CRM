@@ -153,6 +153,7 @@
                         
                         <div class="row">
                             <div class="col-md-12">
+                                @include('partials.detalles-pago-anticipo')
                                 <button class="btn bg-gradient-primary" wire:click="nuevoAnticipoJuridico"
                                         wire:loading.attr="disabled">Crear Anticipo</button>
                             </div>
@@ -200,6 +201,7 @@
                                 </div>
                                 <div class="row">
                                     <div class="col-md-12">
+                                        @include('partials.detalles-pago-anticipo')
                                         <button class="btn bg-gradient-primary" wire:click="actualizarAnticipoJuridico">Aprobar</button>
                                     </div>
                                 </div>

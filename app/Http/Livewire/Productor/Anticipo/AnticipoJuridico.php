@@ -11,6 +11,7 @@ use Livewire\Component;
 
 class AnticipoJuridico extends Component
 {
+    public $detalles_pago;
     public $orden_compra, $porcentaje_anticipo, $total_anticipo, $justificacion_productor;
     public $orden, $queriedAnticipo;
     public $anticipo_id;
@@ -53,6 +54,7 @@ class AnticipoJuridico extends Component
         if ($this->queriedAnticipo) {
             $this->orden_compra = $this->queriedAnticipo->oc_id;
             $this->orden = $this->cargarOrden($this->orden_compra);
+            $this->detalles_pago = $this->queriedAnticipo->detalles_pago;
             $this->porcentaje_anticipo = $this->queriedAnticipo->porcentaje_anticipo;
             $this->total_anticipo = $this->queriedAnticipo->total_anticipo;
         }
@@ -77,6 +79,7 @@ class AnticipoJuridico extends Component
     {
         $this->validate([
             'orden_compra'        => 'required|exists:ordenes_compra,id|unique:anticipos,oc_id',
+            'detalles_pago' => 'required|string|max:255',
             'porcentaje_anticipo' => 'required|numeric|min:1|max:100',
             'justificacion_productor' => 'required|string|max:500',
         ]);
@@ -95,6 +98,7 @@ class AnticipoJuridico extends Component
 
         ModelAnticipo::create([
             'oc_id'               => $orden->id,
+            'detalles_pago' => trim($this->detalles_pago),
             'porcentaje_anticipo' => $this->porcentaje_anticipo,
             'total_anticipo'      => $total,
             'estado_id'           => 3,
@@ -109,6 +113,7 @@ class AnticipoJuridico extends Component
     public function actualizarAnticipoJuridico()
     {
         $this->validate([
+            'detalles_pago' => 'required|string|max:255',
             'porcentaje_anticipo' => 'required|numeric|min:1|max:100',
         ]);
 
@@ -117,6 +122,7 @@ class AnticipoJuridico extends Component
             $total = ($orden->ordenItems->sum('vtotal_oc') * $this->porcentaje_anticipo) / 100;
 
             $this->queriedAnticipo->update([
+                'detalles_pago' => trim($this->detalles_pago),
                 'porcentaje_anticipo' => $this->porcentaje_anticipo,
                 'total_anticipo'      => $total,
                 'estado_id'           => 3,

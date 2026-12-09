@@ -52,6 +52,7 @@ class ListaAnticipo extends Component
     public function aprobarAnticipo()
     {
         if ($this->selectedAnticipo) {
+            $this->selectedAnticipo->registrarAprobadorFormato(auth()->user());
             $this->selectedAnticipo->update([
                 'estado_id' => 3,
                 'fecha_aprobacion' => now(),

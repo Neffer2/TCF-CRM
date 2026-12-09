@@ -144,6 +144,12 @@
                             </div>
 
                             <div class="col-md-6 mb-3">
+                                @if ($selectedAnticipo->estado_id == 6)
+                                    @include('partials.detalles-pago-anticipo')
+                                @else
+                                    <strong>Detalles de pago</strong>
+                                    <p class="text-break">{{ $selectedAnticipo->detalles_pago ?? 'Sin registrar' }}</p>
+                                @endif
                                 <label class="form-label font-weight-bold">Porcentaje de Anticipo (%):</label>
                                 @if ($selectedAnticipo->estado_id == 6)
                                     <input type="number" step="0.01" class="form-control @error('porcentaje_anticipo') is-invalid @enderror" wire:model="porcentaje_anticipo">

@@ -63,6 +63,7 @@ class ActualizacionesAnticipo extends Component
         ]);
 
         if ($this->selectedAnticipo) {
+            $this->selectedAnticipo->aprobadores_formato = null;
             $this->selectedAnticipo->update([
                 'porcentaje_anticipo'   => $this->porcentaje_anticipo,
                 'total_anticipo'        => $this->total_anticipo,

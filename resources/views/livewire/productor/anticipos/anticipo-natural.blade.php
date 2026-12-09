@@ -131,6 +131,7 @@
                             </div>
                         </div>
 
+                    @include('partials.detalles-pago-anticipo')
                     <button class="btn bg-gradient-info" wire:click="nuevoAnticipoNatural"
                             wire:loading.attr="disabled">Crear Anticipo</button>
 
@@ -165,6 +166,7 @@
                             </div>
                         </div>
                     </div>
+                    @include('partials.detalles-pago-anticipo')
                     <button class="btn bg-gradient-info" wire:click="actualizarAnticipoNatural">Aprobar</button>
                 @endif
             </div>

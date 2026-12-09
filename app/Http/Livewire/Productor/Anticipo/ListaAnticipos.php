@@ -17,11 +17,13 @@ class ListaAnticipos extends Component
     // Propiedades para el modal de detalle / edición
     public $selectedAnticipo = null;
     public $orden = null;
+    public $detalles_pago;
     public $porcentaje_anticipo;
     public $total_anticipo;
     public $showModal = false;
 
     protected $rules = [
+        'detalles_pago' => 'required|string|max:255',
         'porcentaje_anticipo' => 'required|numeric|min:1|max:100',
     ];
 
@@ -80,6 +82,7 @@ class ListaAnticipos extends Component
 
         if ($this->selectedAnticipo) {
             $this->orden = $this->cargarOrden($this->selectedAnticipo->oc_id);
+            $this->detalles_pago = $this->selectedAnticipo->detalles_pago;
             $this->porcentaje_anticipo = $this->selectedAnticipo->porcentaje_anticipo;
             $this->total_anticipo = $this->selectedAnticipo->total_anticipo;
 
@@ -125,7 +128,9 @@ class ListaAnticipos extends Component
             $baseCalculo = $orden ? $orden->ordenItems->sum('vtotal_oc') : 0;
             $totalCalculado = ($baseCalculo * $this->porcentaje_anticipo) / 100;
 
+            $this->selectedAnticipo->aprobadores_formato = null;
             $this->selectedAnticipo->update([
+                'detalles_pago' => trim($this->detalles_pago),
                 'porcentaje_anticipo' => $this->porcentaje_anticipo,
                 'total_anticipo'      => $totalCalculado,
                 'estado_id'           => 2,

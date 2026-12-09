@@ -70,6 +70,7 @@ class Anticipos extends Component
         $anticipo = $this->selectedAnticipo;
         $valor_anticipo = $anticipo->total_anticipo;
         $val_controller = 10000000;
+        $anticipo->registrarAprobadorFormato(auth()->user());
 
         // Caso 1: ya está en espera de gerencia (estado 5) -> gerencia aprueba -> estado 8
         if ($anticipo->estado_id == 5) {

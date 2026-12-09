@@ -17,6 +17,7 @@ class AnticipoNatural extends Component
     private const OC_ESTADO_ANTICIPO = 3;
     private const ANTICIPO_RECHAZADO = 6;
 
+    public $detalles_pago;
     public $orden_compra, $porcentaje_anticipo, $total_anticipo, $justificacion_productor;
     public $orden, $queriedAnticipo;
     public $anticipo_id;
@@ -105,6 +106,7 @@ class AnticipoNatural extends Component
     {
         $this->orden_compra        = $this->queriedAnticipo->oc_id;
         $this->orden               = $this->cargarOrden($this->orden_compra);
+        $this->detalles_pago = $this->queriedAnticipo->detalles_pago;
         $this->porcentaje_anticipo = $this->queriedAnticipo->porcentaje_anticipo;
         $this->total_anticipo      = $this->queriedAnticipo->total_anticipo;
         $this->tipo_oc             = $this->orden?->tipo_oc ?? self::TIPO_OC_NATURAL;
@@ -119,6 +121,7 @@ class AnticipoNatural extends Component
                 Rule::unique('anticipos', 'oc_id')
                     ->where(fn ($q) => $q->where('estado_id', '!=', self::ANTICIPO_RECHAZADO)),
             ],
+            'detalles_pago' => 'required|string|max:255',
             'porcentaje_anticipo' => 'required|numeric|min:1|max:100',
             'tipo_oc'             => ['required', Rule::in($this->tiposPermitidos())],
             'justificacion_productor' => 'required|string|max:500',
@@ -139,6 +142,7 @@ class AnticipoNatural extends Component
 
             ModelAnticipo::create([
                 'oc_id'               => $orden->id,
+                'detalles_pago' => trim($this->detalles_pago),
                 'porcentaje_anticipo' => $this->porcentaje_anticipo,
                 'total_anticipo'      => $total,
                 'estado_id'           => 3,
@@ -154,6 +158,7 @@ class AnticipoNatural extends Component
     public function actualizarAnticipoNatural()
     {
         $this->validate([
+            'detalles_pago' => 'required|string|max:255',
             'porcentaje_anticipo' => 'required|numeric|min:1|max:100',
             'tipo_oc'             => ['required', Rule::in($this->tiposPermitidos())],
         ]);
@@ -165,6 +170,7 @@ class AnticipoNatural extends Component
             DB::transaction(function () use ($orden, $total) {
 
                 $this->queriedAnticipo->update([
+                    'detalles_pago' => trim($this->detalles_pago),
                     'porcentaje_anticipo' => $this->porcentaje_anticipo,
                     'total_anticipo'      => $total,
                     'estado_id'           => 3,
