@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Productor\Anticipo;
 
 use App\Models\Anticipo as ModelAnticipo;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use App\Models\OrdenCompra;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
@@ -58,12 +59,18 @@ class AnticipoNatural extends Component
         return [self::TIPO_OC_NATURAL, self::TIPO_OC_EMPLEADO];
     }
 
+    private function ordenesParaCrearAnticipo()
+    {
+        return OrdenCompra::where('tipo_oc', $this->tipo_oc)
+            ->where('estado_id', self::OC_ESTADO_ANTICIPO)
+            ->whereHas('naturalInfo', fn ($n) => $n->where('productor_id', Auth::id())
+                ->when((int) $this->tipo_oc === self::TIPO_OC_NATURAL, fn ($q) => $q->where('terminos', 1)));
+    }
+
     private function ordenesDisponibles()
     {
-        return OrdenCompra::with(['proveedor', 'presupuesto', 'ordenItems.itemPresupuesto.presupuesto', 'naturalInfo'])
-            ->where('tipo_oc', $this->tipo_oc)
-            ->where('estado_id', self::OC_ESTADO_ANTICIPO)
-            ->whereHas('naturalInfo', fn ($n) => $n->where('productor_id', Auth::id()))
+        return $this->ordenesParaCrearAnticipo()
+            ->with(['proveedor', 'presupuesto', 'ordenItems.itemPresupuesto.presupuesto', 'naturalInfo'])
             ->whereDoesntHave('anticipos', fn ($q) => $q->where('estado_id', '!=', self::ANTICIPO_RECHAZADO))
             ->when($this->search, function ($query) {
                 $s = '%' . trim($this->search) . '%';
@@ -127,16 +134,16 @@ class AnticipoNatural extends Component
             'justificacion_productor' => 'required|string|max:500',
         ]);
 
-        $orden = OrdenCompra::with('ordenItems')
-            ->where('tipo_oc', $this->tipo_oc)
-            ->where('estado_id', self::OC_ESTADO_ANTICIPO)
-            ->whereHas('naturalInfo', fn ($n) => $n->where('productor_id', Auth::id()))
-            ->findOrFail($this->orden_compra);
+        DB::transaction(function () {
+            $orden = $this->ordenesParaCrearAnticipo()->lockForUpdate()->find($this->orden_compra);
+            if (! $orden) {
+                throw ValidationException::withMessages([
+                    'orden_compra' => (int) $this->tipo_oc === self::TIPO_OC_NATURAL
+                        ? 'Selecciona una orden de compra disponible con el contrato firmado.'
+                        : 'Selecciona una orden de compra disponible.',
+                ]);
+            }
 
-        $total = ($orden->ordenItems->sum('vtotal_oc') * $this->porcentaje_anticipo) / 100;
-
-        DB::transaction(function () use ($orden, $total) {
-            $orden = OrdenCompra::lockForUpdate()->findOrFail($orden->id);
             abort_if($orden->anticipos()->where('estado_id', '!=', self::ANTICIPO_RECHAZADO)->exists(), 409);
             $total = ($orden->ordenItems->sum('vtotal_oc') * $this->porcentaje_anticipo) / 100;
 
