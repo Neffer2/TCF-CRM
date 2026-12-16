@@ -219,16 +219,29 @@
                         <div class="alert alert-danger text-white">{{ $message }}</div>
                     @enderror
                     <!-- Botones de Acción Final -->
-                    <div class="row mt-4">
-                        <div class="col-12 d-flex justify-content-end gap-2">
-                            <button type="button" wire:click="cambiarEstado(12)" class="btn bg-gradient-danger mb-0">
-                                <i class="fas fa-times me-1"></i> Rechazar Orden
-                            </button>
-                            <button type="button" wire:click="cambiarEstado(3)" class="btn bg-gradient-success mb-0">
-                                <i class="fas fa-check me-1"></i> Aprobar Orden
-                            </button>
+                    @if($queriedOrden && (int) $queriedOrden->estado_id === 8 && $queriedOrden->archivo_cuenta_cobro)
+                        <div class="row mt-4">
+                            <div class="col-12 d-flex justify-content-end gap-2">
+                                <button type="button" wire:click="cambiarEstado(12)" class="btn bg-gradient-danger mb-0">
+                                    <i class="fas fa-times me-1"></i> Rechazar Cuenta De Cobro
+                                </button>
+                                <button type="button" wire:click="cambiarEstado(5)" class="btn bg-gradient-success mb-0">
+                                    <i class="fas fa-check me-1"></i> Aprobar Cuenta De Cobro
+                                </button>
+                            </div>
                         </div>
-                    </div>
+                    @else
+                        <div class="row mt-4">
+                            <div class="col-12 d-flex justify-content-end gap-2">
+                                <button type="button" wire:click="cambiarEstado(12)" class="btn bg-gradient-danger mb-0">
+                                    <i class="fas fa-times me-1"></i> Rechazar Orden
+                                </button>
+                                <button type="button" wire:click="cambiarEstado(3)" class="btn bg-gradient-success mb-0">
+                                    <i class="fas fa-check me-1"></i> Aprobar Orden
+                                </button>
+                            </div>
+                        </div>
+                    @endif
 
                 </div>
             </div>

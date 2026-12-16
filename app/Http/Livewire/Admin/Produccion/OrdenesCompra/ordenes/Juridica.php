@@ -237,7 +237,7 @@ class Juridica extends Component{
                     throw new \RuntimeException('No se pudo guardar el PDF del GR.');
                 }
                 $orden->archivo_gr = $ruta;
-                $orden->estado_id = 5;
+                $orden->estado_id = 8;
                 $orden->save();
             });
         } catch (\Throwable $e) {

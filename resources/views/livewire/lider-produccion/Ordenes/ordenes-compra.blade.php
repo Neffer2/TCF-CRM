@@ -136,7 +136,7 @@
                                         <span class="text-xs font-weight-bold text-secondary">{{ $orden->estado_oc->description }}</span>
                                     </td>
                                     <td class="align-middle text-center">
-                                        <a class="btn btn-sm bg-gradient-primary mb-0 px-3" href="{{ route('orden-juridica-li', ['orden' => $orden->id]) }}" target="_blank">Ver</a>
+                                        <a class="btn btn-sm bg-gradient-primary mb-0 px-3" href="{{ route('orden-juridica-li', ['orden' => $orden->id]) }}">Ver</a>
                                     </td>
                                 </tr>
                             @elseif(in_array((int) $orden->tipo_oc, [2, 4], true))
@@ -187,7 +187,7 @@
                                         </div>
                                     </td>
                                     <td class="align-middle text-center">
-                                        <a class="btn btn-sm bg-gradient-primary mb-0 px-3" href="{{ route('orden-natural-li', ['orden_id' => $orden->id]) }}" target="_blank">Ver</a>
+                                        <a class="btn btn-sm bg-gradient-primary mb-0 px-3" href="{{ route('orden-natural-li', ['orden_id' => $orden->id]) }}">Ver</a>
                                     </td>
                                 </tr>
                             @endif

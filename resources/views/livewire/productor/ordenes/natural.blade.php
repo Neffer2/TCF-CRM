@@ -849,11 +849,23 @@
             </div>
         </div>
 
-        {{-- Botones de acción para el estado 12 (Incluye Enviar a Aprobación para cambiar a estado 8) --}}
+        {{-- Reenvío de una orden editable según cuenta de cobro y evidencias. --}}
         <div class="row">
             <div class="col-md-6">
-                {{-- Botón para enviar a aprobación (Cambia a estado_id = 8, puedes cambiar "enviarAprobacion" por el nombre de tu método en Livewire) --}}
-                <button type="button" wire:click="enviarAprobacion" class="btn bg-gradient-info mt-2 mb-0">ENVIAR A APROBACI&Oacute;N</button>
+                @if($queriedOrden->archivo_cuenta_cobro && $queriedOrden->evidencias->isNotEmpty())
+                    <button type="button" wire:click="enviarAprobacion" class="btn bg-gradient-info mt-2 mb-0">
+                        ENVIAR A CONTROLLER
+                    </button>
+                @elseif(!$queriedOrden->archivo_cuenta_cobro)
+                    <button type="button" wire:click="enviarAprobacion" class="btn bg-gradient-info mt-2 mb-0">
+                        ENVIAR A LÍDER DE PRODUCCIÓN
+                    </button>
+                @endif
+                @if($queriedOrden->archivo_cuenta_cobro && $queriedOrden->evidencias->isEmpty())
+                    <button type="button" wire:click="solicitarNuevasEvidencias" class="btn bg-gradient-warning mt-2 mb-0">
+                        SOLICITAR NUEVAS EVIDENCIAS AL TERCERO
+                    </button>
+                @endif
 
                 <button type="button" class="btn bg-gradient-danger mt-2 mb-0" data-bs-toggle="modal" data-bs-target="#exampleModal12"> ELIMINAR </button>
 

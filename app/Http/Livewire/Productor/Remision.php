@@ -178,7 +178,7 @@ class Remision extends Component
         $orden->archivo_remision = $this->remision->store('public/remisiones');
         $orden->archivo_firma    = "public/firmas_produccion/$this->orden.png";
         $orden->observacion_remision = $this->observaciones;
-        $orden->estado_id        = 8;
+        $orden->estado_id = 9;
 
         $data_uri = $data;
         $encoded_image = explode(",", $data_uri)[1];

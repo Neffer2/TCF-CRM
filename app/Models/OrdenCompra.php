@@ -55,13 +55,11 @@ class OrdenCompra extends Model
         $total = (float) $this->ordenItems->sum('vtotal_oc');
         $etapas = ['lider_produccion' => 'Líder de producción'];
 
-        if (!$esNatural) {
-            $etapas['controller'] = 'Controller';
-        }
-        if ($total > ($esNatural ? 2000000 : 5000000)) {
+        // Las OCs jurídicas quedan aprobadas con la aprobación del líder de producción.
+        if ($esNatural && $total > 2000000) {
             $etapas['lider_comercial'] = 'Líder comercial';
         }
-        if ($total > ($esNatural ? 5000000 : 10000000)) {
+        if ($esNatural && $total > 5000000) {
             $etapas['gerencia'] = 'Gerencia';
         }
 

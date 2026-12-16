@@ -5,6 +5,10 @@ namespace App\Http\Livewire\LiderProduccion\Ordenes\OrdenesCompra;
 use Livewire\Component;
 use App\Models\OrdenCompra;
 use App\Traits\Email;
+use Dompdf\Dompdf;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\View;
 
 class OrdenJuridica extends Component {
 
@@ -56,31 +60,100 @@ class OrdenJuridica extends Component {
         }
     }
 
-    // Cambiar estado: Aprobar (9) o Rechazar (3 (editable nuevamente a productor))
+    // Cambiar estado: Aprobar (1) o Rechazar (3 (editable nuevamente a productor))
     public function cambiarEstado($estado)
     {
         $mensaje = '';
+        // La remisión identifica el flujo de GR, incluso si Controller lo rechazó
+        // antes de que se generara el archivo del GR.
+        $esRevisionGr = filled($this->orden_compra->archivo_remision);
 
-        if ($estado == 9) {
-            
-            $this->orden_compra->fecha_aprobacion = now();
-            $this->orden_compra->registrarAprobadorFormato('lider_produccion', auth()->user());
-            
+        if ($estado == 1) {
+            if ($esRevisionGr) {
+                $this->orden_compra->refresh();
+                abort_unless(
+                    (int) $this->orden_compra->tipo_oc === 1
+                    && (int) $this->orden_compra->estado_id === 8
+                    && filled($this->orden_compra->archivo_remision)
+                    && filled($this->orden_compra->archivo_gr),
+                    403
+                );
+
+                $this->orden_compra->estado_id = 5; // Comprobado: continúa a contabilidad.
+                $this->orden_compra->fecha_aprobacion = now();
+                $this->orden_compra->save();
+
+                return redirect()->route('orden-compra')->with(
+                    'success', 'GR aprobado y enviado a contabilidad.'
+                );
+            }
+
+            try {
+                DB::transaction(function () {
+                    $orden = OrdenCompra::lockForUpdate()->findOrFail($this->orden_compra->id);
+                    abort_unless((int) $orden->estado_id === 8 && (int) $orden->tipo_oc === 1, 403);
+
+                    $orden->load([
+                        'proveedor',
+                        'presupuesto.gestion.contacto',
+                        'presupuesto.presupuestoItems',
+                        'ordenItems',
+                    ]);
+                    $orden->cod_oc = $orden->codigoOC();
+                    $orden->registrarAprobadorFormato('lider_produccion', auth()->user());
+
+                    $dompdf = new Dompdf(['enable_remote' => true]);
+                    $html = View::make('exports.orden_compra_pdf', [
+                        'orden' => $orden,
+                        'esBorrador' => false,
+                    ])->render();
+                    $dompdf->loadHtml($html);
+                    $dompdf->setPaper('A4', 'portrait');
+                    $dompdf->render();
+
+                    $ruta = 'public/ordenes_juridicas_helisa/orden_helisa_' . $orden->cod_oc . '_' . time() . '.pdf';
+                    if (!Storage::put($ruta, $dompdf->output())) {
+                        throw new \RuntimeException('No se pudo guardar el PDF de la OC.');
+                    }
+
+                    $orden->archivo_orden_helisa = $ruta;
+                    $orden->fecha_aprobacion = now();
+                    $orden->estado_id = 1;
+                    $orden->save();
+                    $this->orden_compra = $orden;
+                });
+            } catch (\Throwable $e) {
+                report($e);
+                $this->addError('customError', 'No se pudo aprobar la orden ni generar el PDF. Intenta de nuevo.');
+                return;
+            }
+
             $mensaje = 'Orden de compra APROBADA con éxito.';
 
         } elseif ($estado == 3) {
-            // RECHAZAR
+            // Rechazo del GR u OC: se devuelve al productor para corrección.
             $this->validate([
                 'justificacion_rechazo' => 'required|string|max:1000',
             ]);
 
-            $this->orden_compra->justificacion_rechazo = $this->justificacion_rechazo;
-            
-            $mensaje = 'Orden de compra RECHAZADA.';
-        }
+            $this->orden_compra->refresh();
+            abort_unless((int) $this->orden_compra->tipo_oc === 1, 403);
+            if ($esRevisionGr) {
+                abort_unless(
+                    (int) $this->orden_compra->estado_id === 8
+                    && filled($this->orden_compra->archivo_remision),
+                    403
+                );
+            } else {
+                abort_unless((int) $this->orden_compra->estado_id === 8, 403);
+            }
 
-        $this->orden_compra->estado_id = $estado;
-        $this->orden_compra->update();
+            $this->orden_compra->justificacion_rechazo = $this->justificacion_rechazo;
+            $mensaje = $esRevisionGr ? 'GR rechazado y devuelto al productor.' : 'Orden de compra RECHAZADA.';
+            $this->orden_compra->estado_id = 3;
+            $this->orden_compra->save();
+            return redirect()->route('orden-compra')->with('success', $mensaje);
+        }
 
         return redirect()->route('orden-compra')->with('success', $mensaje);
     }

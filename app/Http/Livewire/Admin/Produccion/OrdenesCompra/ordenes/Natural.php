@@ -9,6 +9,7 @@ use App\Traits\Email;
 use App\Traits\SMS;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 
 
@@ -193,9 +194,22 @@ use SMS, Email;
 
         if ($accion === 'rechazar') {
             $this->validate(['justificacion_rechazo' => 'required|string|max:1000']);
-            $this->queriedOrden->justificacion_rechazo = $this->justificacion_rechazo;
-            $this->queriedOrden->estado_id = self::ESTADO_RECHAZADA;
-            $this->queriedOrden->save();
+            $archivosEvidencia = [];
+            DB::transaction(function () use (&$archivosEvidencia) {
+                $orden = OrdenCompra::lockForUpdate()->findOrFail($this->queriedOrden->id);
+                $evidencias = $orden->evidencias()->get();
+                $archivosEvidencia = $evidencias->pluck('foto_evidencia')->filter()->all();
+                $orden->evidencias()->delete();
+                $orden->justificacion_rechazo = $this->justificacion_rechazo;
+                $orden->estado_id = self::ESTADO_RECHAZADA;
+                $orden->save();
+                $this->queriedOrden = $orden;
+            });
+
+            foreach ($archivosEvidencia as $archivo) {
+                Storage::delete($archivo);
+            }
+            $this->ocNaturalEvidenciasRechazadas($this->queriedOrden);
 
             return redirect()->route('aprobaciones-ordenes-compra')
                 ->with('success', 'Orden de compra natural RECHAZADA.');
@@ -209,7 +223,7 @@ use SMS, Email;
             
             if ($tieneEvidencias) 
             {
-                $this->queriedOrden->estado_id = 5;
+                $this->queriedOrden->estado_id = 8; //Lider de produccion
                 $this->queriedOrden->update();
 
                 return redirect()->route('aprobaciones-ordenes-compra')->with('success', 'Las evidencias de la orden ' . $this->queriedOrden->id . ' han sido APROBADAS');

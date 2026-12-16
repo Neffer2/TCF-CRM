@@ -113,6 +113,25 @@ class OrdenNatural extends Component
     // Cambiar estado: Aprobar (9) o Rechazar (12)
     public function cambiarEstado($estado)
     {
+        // La cuenta de cobro aprobada por producción pasa a Contabilidad.
+        if ((int) $estado === 5) {
+            abort_unless((int) auth()->user()->rol === 6, 403);
+            $this->queriedOrden->refresh();
+            abort_unless(
+                (int) $this->queriedOrden->estado_id === 8
+                && filled($this->queriedOrden->archivo_cuenta_cobro),
+                403
+            );
+
+            $this->queriedOrden->estado_id = 5;
+            $this->queriedOrden->fecha_aprobacion = now();
+            $this->queriedOrden->save();
+
+            return redirect()->route('orden-compra')->with(
+                'success', 'Cuenta de cobro aprobada y enviada a Contabilidad.'
+            );
+        }
+
         // Si intentan aprobar (estado 3), validamos si tiene o no evidencias
         if ($estado == 3) {
             abort_unless((int) auth()->user()->rol === 6, 403);
@@ -193,14 +212,40 @@ class OrdenNatural extends Component
                 'justificacion_rechazo' => 'required|string|max:1000',
             ]);
 
-            $this->queriedOrden->justificacion_rechazo = $this->justificacion_rechazo;
-            
-            if (method_exists($this, 'oc_evidencias_rechazadas')) {
-                $this->oc_evidencias_rechazadas($this->queriedOrden);
+            $this->queriedOrden->refresh();
+            abort_unless((int) $this->queriedOrden->estado_id === 8, 403);
+
+            $rechazoCuentaCobro = filled($this->queriedOrden->archivo_cuenta_cobro);
+            if ($rechazoCuentaCobro) {
+                $archivosEvidencia = [];
+                DB::transaction(function () use (&$archivosEvidencia) {
+                    $orden = OrdenCompra::lockForUpdate()->findOrFail($this->queriedOrden->id);
+                    abort_unless(
+                        (int) $orden->estado_id === 8 && filled($orden->archivo_cuenta_cobro),
+                        403
+                    );
+
+                    $evidencias = $orden->evidencias()->get();
+                    $archivosEvidencia = $evidencias->pluck('foto_evidencia')->filter()->all();
+                    $orden->evidencias()->delete();
+                    $orden->justificacion_rechazo = $this->justificacion_rechazo;
+                    $orden->estado_id = 12;
+                    $orden->save();
+                    $this->queriedOrden = $orden;
+                });
+
+                foreach ($archivosEvidencia as $archivo) {
+                    Storage::delete($archivo);
+                }
+            } else {
+                $this->queriedOrden->justificacion_rechazo = $this->justificacion_rechazo;
+                $this->queriedOrden->estado_id = $estado;
+                $this->queriedOrden->save();
             }
 
-            $this->queriedOrden->estado_id = $estado;
-            $this->queriedOrden->update();
+            if (!$rechazoCuentaCobro && method_exists($this, 'oc_evidencias_rechazadas')) {
+                $this->oc_evidencias_rechazadas($this->queriedOrden);
+            }
 
             return redirect()->route('orden-compra')->with('error', 'La orden de compra ' . $this->queriedOrden->id . ' ha sido RECHAZADA y devuelta al productor');
         }

@@ -94,4 +94,32 @@ class LiderProduccionController extends Controller
             ->header('Cache-Control', 'private, no-store')
             ->header('Content-Disposition', 'inline; filename="orden_compra_'.$orden->id.'.pdf"');
     }
+
+    public function ordenCompraGrLider(Request $request, OrdenCompra $orden)
+    {
+        abort_unless(filled($orden->archivo_gr), 404);
+
+        $orden->load([
+            'proveedor',
+            'presupuesto.gestion.contacto',
+            'presupuesto.presupuestoItems',
+            'ordenItems',
+        ]);
+
+        $grNumero = $orden->codigoGR();
+        $grFecha = $request->input('gr_fecha', now());
+        $dompdf = new Dompdf(['enable_remote' => true]);
+        $html = View::make('exports.good_recive_pdf', [
+            'oc' => $orden,
+            'grNumero' => $grNumero,
+            'grFecha' => $grFecha,
+        ])->render();
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'portrait');
+        $dompdf->render();
+
+        return response($dompdf->output(), 200)
+            ->header('Content-Type', 'application/pdf')
+            ->header('Content-Disposition', 'inline; filename="good_received_'.str_pad($grNumero, 8, '0', STR_PAD_LEFT).'.pdf"');
+    }
 }

@@ -7,7 +7,7 @@
                 <div class="card-header pb-0 d-flex justify-content-between align-items-center">
                     <div>
                         @if($orden_compra && $orden_compra->archivo_remision)
-                            <h5 class="mb-3">Detalle de Remision Juridica ajaj</h5>
+                            <h5 class="mb-3">Detalle de Remision Juridica</h5>
                         @elseif($orden_compra && $orden_compra->archivo_cot)
                             <h5 class="mb-3">Detalle de Orden de Compra Juridica</h5>
                         @endif

@@ -134,6 +134,8 @@ Route::get('/', function () {
     Route::get('/orden-natural-li/{orden_id?}', [LiderProduccionController::class, 'showOrdenNatural'])->middleware(['auth'])->middleware(['lproduccion'])->name('orden-natural-li');
     Route::get('/lider-produccion/ordenes-compra/pdf/{orden}', [LiderProduccionController::class, 'ordenCompraPdfLider'])
         ->middleware(['auth', 'lproduccion'])->name('orden-compra-lider.pdf');
+    Route::get('/lider-produccion/ordenes-compra/gr/{orden}', [LiderProduccionController::class, 'ordenCompraGrLider'])
+        ->middleware(['auth', 'lproduccion'])->name('orden-compra-gr-lider.pdf');
 /* --- */
 
 /* Productor */

@@ -235,19 +235,51 @@ class Natural extends Component
 
     public function enviarAprobacion()
     {
-        $queriedOrden = OrdenCompra::where('id', $this->orden_id)->first();
+        $queriedOrden = OrdenCompra::find($this->orden_id);
 
         if ($queriedOrden) {
-            $queriedOrden->estado_id = 8;
+            $esReenvioRechazado = (int) $queriedOrden->estado_id === 12;
+            $tieneCuentaCobro = $esReenvioRechazado
+                && filled($queriedOrden->archivo_cuenta_cobro);
+
+            $queriedOrden->estado_id = $tieneCuentaCobro ? 9 : 8;
+            $queriedOrden->fecha_envio_produccion = now();
             $queriedOrden->save();
+
+            if ($tieneCuentaCobro) {
+                $this->ocNaturalRevisionController($queriedOrden);
+            }
+            $mensaje = $tieneCuentaCobro
+                ? 'La cuenta de cobro fue enviada a Controller para revisión.'
+                : 'Enviada a líder de producción para aprobación.';
 
             // Alerta usando SweetAlert y pasando el ID de la orden
             $this->dispatchBrowserEvent('swal', [
                 'title' => '¡Éxito!',
-                'text' => 'Envia a líder de producción para aprobación con el número de orden ' . $queriedOrden->id,
+                'text' => $mensaje . ' Orden ' . $queriedOrden->id . '.',
                 'icon' => 'success',
             ]);
         }
+    }
+
+    public function solicitarNuevasEvidencias()
+    {
+        $orden = OrdenCompra::findOrFail($this->orden_id);
+        abort_unless(
+            (int) $orden->estado_id === 12
+            && filled($orden->archivo_cuenta_cobro)
+            && !$orden->evidencias()->exists(),
+            403
+        );
+
+        $orden->estado_id = 7;
+        $orden->save();
+
+        if ($orden->naturalInfo?->tercero?->telefono) {
+            $this->oc_evidencias($orden->naturalInfo->tercero, $orden->id);
+        }
+
+        return redirect()->route('ordenes-prod')->with('success', 'Se solicitaron nuevas evidencias al tercero.');
     }
 
     // Elimina un item de la orden de compra
@@ -415,8 +447,14 @@ class Natural extends Component
             'negociacion' => $this->negociacion,
         ]);
 
-        // Si la orden tiene contrato, cambia el estado y envía mensaje
-        if ($this->queriedOrden->naturalInfo->contrato && $this->queriedOrden->evidencias->isEmpty()){
+        // Si rechazaron una cuenta de cobro, el productor debe pedir un nuevo
+        // paquete de evidencias al tercero antes de reenviarla a Controller.
+        $reenvioCuentaRechazada = (int) $this->queriedOrden->estado_id === 12
+            && filled($this->queriedOrden->archivo_cuenta_cobro);
+
+        // Las órdenes con contrato también esperan las evidencias del tercero.
+        if (($reenvioCuentaRechazada || $this->queriedOrden->naturalInfo->contrato)
+            && !$this->queriedOrden->evidencias()->exists()){
             $this->queriedOrden->update([
                 'estado_id' => 7,
             ]);
@@ -425,9 +463,9 @@ class Natural extends Component
                 $this->oc_evidencias($this->queriedOrden->naturalInfo->tercero, $this->queriedOrden->id);
             }
         }else {
-            // Si la orden de compra ya tiene evidencias, actualiza el estado a 8:  Lider de produccion
+            // Si la orden de compra ya tiene evidencias, actualiza el estado a 9:  Equipo controller
             $this->queriedOrden->update([
-                'estado_id' => 8,
+                'estado_id' => 9,
                 'fecha_envio_produccion' => now()
             ]);
 

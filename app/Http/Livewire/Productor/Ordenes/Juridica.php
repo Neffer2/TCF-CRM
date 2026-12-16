@@ -233,6 +233,40 @@ class Juridica extends Component
     // Envía la orden de compra para aprobación de controller (crea o actualiza)
     public function enviarAprobacion()
     {
+        // Si rechazaron el GR, el productor solo responde la justificación y
+        // devuelve el caso a Controller; no debe volver a cargar la cotización.
+        if ($this->orden_compra
+            && (int) $this->orden_compra->estado_id === 3
+            && filled($this->orden_compra->archivo_remision)) {
+            $this->validate([
+                'justificacion_productor' => 'required|string|max:1000',
+            ]);
+
+            try {
+                DB::transaction(function () {
+                    $orden = OrdenCompra::lockForUpdate()->findOrFail($this->orden_compra->id);
+                    abort_unless(
+                        (int) $orden->tipo_oc === 1
+                        && (int) $orden->estado_id === 3
+                        && filled($orden->archivo_remision),
+                        403
+                    );
+
+                    $orden->justificacion_productor = $this->justificacion_productor;
+                    $orden->fecha_envio_produccion = now();
+                    $orden->estado_id = 9; // Revisión de Controller.
+                    $orden->save();
+                    $this->orden_compra = $orden;
+                });
+            } catch (\Throwable $e) {
+                report($e);
+                $this->addError('customError', 'No se pudo enviar la respuesta a Controller. Intenta de nuevo.');
+                return;
+            }
+
+            return redirect()->back()->with('success', 'Respuesta enviada a Controller para revisar el GR.');
+        }
+
         $this->validate([
             'proveedor' => 'required',
             'justificacion_productor' => 'required|string',
@@ -485,13 +519,6 @@ class Juridica extends Component
         $this->orden_compra = OrdenCompra::find($id);
         $this->cod_oc = $this->orden_compra->codigoOC();
     }
-
-    // El método mejorado para evitar sobreposiciones usando transacciones y locks
-
-
-
-
-
 
     // Elimina la orden de compra y sus items
     public function deleteOrden(){

@@ -22,7 +22,7 @@
                         <h5 class="modal-title" id="aprobarEvidenciasNaturalLabel">Aprobar evidencias</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                     </div>
-                    <div class="modal-body">¿Estás seguro de aprobar las evidencias y enviar la orden a líder de producción?</div>
+                    <div class="modal-body">¿Estás seguro de aprobar las evidencias y enviar la orden a Controller?</div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
                         <button type="button" wire:click="updateOC" wire:loading.attr="disabled" data-bs-dismiss="modal" class="btn bg-gradient-success">Aprobar evidencias</button>

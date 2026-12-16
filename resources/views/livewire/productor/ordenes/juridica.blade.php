@@ -376,6 +376,30 @@
                         </div>
                     </div>
                 </div>
+            @elseif($orden_compra && (int) $orden_compra->estado_id === 3 && $orden_compra->archivo_remision && Auth::user()->rol == 7)
+                <div class="row px-4 py-3">
+                    <div class="col-12">
+                        <div class="alert alert-info text-white" role="status">
+                            El GR fue rechazado. Responde la justificación para enviarlo a Controller; no necesitas volver a adjuntar la cotización.
+                        </div>
+                        <div class="form-group">
+                            <label for="justificacion_productor">Justificación para Controller</label>
+                            <textarea id="justificacion_productor" class="form-control" wire:model.lazy="justificacion_productor" rows="3"></textarea>
+                            @error('justificacion_productor')
+                                <span class="text-danger">{{ $message }}</span>
+                            @enderror
+                        </div>
+                        <a class="btn bg-gradient-primary" href="{{ route('firmar-remision', $orden_compra) }}">
+                            <i class="fa-solid fa-file-signature me-1"></i> Editar remisión e ítems
+                        </a>
+                        <button type="button" wire:click="enviarAprobacion" wire:loading.attr="disabled" class="btn bg-gradient-warning">
+                            Enviar solo la justificación a Controller
+                        </button>
+                        @error('customError')
+                            <div class="text-danger mt-2">{{ $message }}</div>
+                        @enderror
+                    </div>
+                </div>
             @else
                 <div class="row px-4">
                     <div class="col-md-1 d-flex justify-content-center align-items-center">

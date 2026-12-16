@@ -123,6 +123,16 @@
 
                     <hr class="horizontal dark">
 
+                    @if(!$orden_compra || !$orden_compra->archivo_remision || !$orden_compra->archivo_gr)
+                        <div class="d-none d-md-block w-100">
+                            <embed src="{{ route('orden-compra-lider.pdf', $orden_compra) }}" width="100%" height="900" type="application/pdf">
+                        </div>
+                    @else
+                        <div class="d-none d-md-block">
+                            <embed src="{{ route('orden-compra-gr-lider.pdf', $orden_compra) }}" width="100%" height="900" type="application/pdf" title="Vista previa del GR">
+                        </div>
+                    @endif
+
                     <!-- Sección de Aprobación o Rechazo -->
                     <div class="row mt-4">
                         <div class="col-md-6">
@@ -140,21 +150,30 @@
                         @endif
                     </div>
 
-                    <div class="d-none d-md-block w-100">
-                        <embed src="{{ route('orden-compra-lider.pdf', $orden_compra) }}" width="100%" height="900" type="application/pdf">
-                    </div>
-
                     <!-- Botones de Acción Final -->
-                    <div class="row mt-4">
-                        <div class="col-12 d-flex justify-content-end gap-2">
-                            <button type="button" wire:click="cambiarEstado(3)" class="btn bg-gradient-danger mb-0">
-                                <i class="fas fa-times me-1"></i> Rechazar Orden
-                            </button>
-                            <button type="button" wire:click="cambiarEstado(9)" class="btn bg-gradient-success mb-0">
-                                <i class="fas fa-check me-1"></i> Aprobar Orden
-                            </button>
+                    @if($orden_compra && (int) $orden_compra->estado_id === 8 && $orden_compra->archivo_remision && $orden_compra->archivo_gr || $orden_compra && (int) $orden_compra->estado_id === 8 && $orden_compra->archivo_cuenta_cobro)
+                        <div class="row mt-4">
+                            <div class="col-12 d-flex justify-content-end gap-2">
+                                <button type="button" wire:click="cambiarEstado(3)" class="btn bg-gradient-danger mb-0">
+                                    <i class="fas fa-times me-1"></i> Rechazar GR
+                                </button>
+                                <button type="button" wire:click="cambiarEstado(1)" class="btn bg-gradient-success mb-0">
+                                    <i class="fas fa-check me-1"></i> Aprobar GR y enviar a contabilidad
+                                </button>
+                            </div>
                         </div>
-                    </div>
+                    @elseif($orden_compra && (int) $orden_compra->estado_id === 8 && !$orden_compra->archivo_remision || $orden_compra && ()int) $orden_compra->estado_id === 8 && !$orden_compra->archivo_cuenta_cobro)
+                        <div class="row mt-4">
+                            <div class="col-12 d-flex justify-content-end gap-2">
+                                <button type="button" wire:click="cambiarEstado(3)" class="btn bg-gradient-danger mb-0">
+                                    <i class="fas fa-times me-1"></i> Rechazar Orden
+                                </button>
+                                <button type="button" wire:click="cambiarEstado(1)" class="btn bg-gradient-success mb-0">
+                                    <i class="fas fa-check me-1"></i> Aprobar Orden
+                                </button>
+                            </div>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
