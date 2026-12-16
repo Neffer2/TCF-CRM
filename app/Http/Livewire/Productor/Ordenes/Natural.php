@@ -238,6 +238,7 @@ class Natural extends Component
         $queriedOrden = OrdenCompra::where('id', $this->orden_id)->first();
 
         if ($queriedOrden) {
+            abort_unless(!$queriedOrden->evidencias()->exists(), 422, 'La orden tiene evidencias y debe solicitar nuevas evidencias.');
             $queriedOrden->estado_id = 8;
             $queriedOrden->save();
 
@@ -248,6 +249,18 @@ class Natural extends Component
                 'icon' => 'success',
             ]);
         }
+    }
+
+    public function solicitarNuevasEvidencias()
+    {
+        $queriedOrden = OrdenCompra::where('id', $this->orden_id)->firstOrFail();
+        abort_unless($queriedOrden->evidencias()->exists(), 422, 'La orden no tiene evidencias para revisión.');
+
+        $queriedOrden->estado_id = 7;
+        $queriedOrden->save();
+
+        return redirect()->route('orden-natural-prod', ['orden_id' => $queriedOrden->id])
+            ->with('success', 'Se solicitaron nuevas evidencias para la orden.');
     }
 
     // Elimina un item de la orden de compra
@@ -415,7 +428,6 @@ class Natural extends Component
             'negociacion' => $this->negociacion,
         ]);
 
-        // Si la orden tiene contrato, cambia el estado y envía mensaje
         if ($this->queriedOrden->naturalInfo->contrato && $this->queriedOrden->evidencias->isEmpty()){
             $this->queriedOrden->update([
                 'estado_id' => 7,
@@ -639,7 +651,9 @@ class Natural extends Component
             $this->dias = $this->limiteDias;
             $this->otros = $this->limiteOtros;
             $this->valor_unitario = $this->limiteValorUnitario;
-            $this->valor_total = $this->limiteValorTotal;
+            // El límite es el saldo máximo disponible; el total inicial debe
+            // corresponder a la cantidad seleccionada por su valor unitario.
+            $this->getValorTotal();
         }else{
             $this->items_presupuesto = [];
         }

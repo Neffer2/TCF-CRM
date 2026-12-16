@@ -849,11 +849,14 @@
             </div>
         </div>
 
-        {{-- Botones de acción para el estado 12 (Incluye Enviar a Aprobación para cambiar a estado 8) --}}
+        {{-- El destino depende de si la orden rechazada tiene evidencias. --}}
         <div class="row">
             <div class="col-md-6">
-                {{-- Botón para enviar a aprobación (Cambia a estado_id = 8, puedes cambiar "enviarAprobacion" por el nombre de tu método en Livewire) --}}
-                <button type="button" wire:click="enviarAprobacion" class="btn bg-gradient-info mt-2 mb-0">ENVIAR A APROBACI&Oacute;N</button>
+                @if ($queriedOrden->evidencias->isNotEmpty())
+                    <button type="button" wire:click="solicitarNuevasEvidencias" class="btn bg-gradient-warning mt-2 mb-0">SOLICITAR NUEVAS EVIDENCIAS</button>
+                @else
+                    <button type="button" wire:click="enviarAprobacion" class="btn bg-gradient-info mt-2 mb-0">ENVIAR A APROBACI&Oacute;N</button>
+                @endif
 
                 <button type="button" class="btn bg-gradient-danger mt-2 mb-0" data-bs-toggle="modal" data-bs-target="#exampleModal12"> ELIMINAR </button>
 
