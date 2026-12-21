@@ -14,9 +14,48 @@
                     <h3 class="mb-0">Lista de Anticipos</h3>
                     <p class="text-sm mb-0">Gestión y consulta de anticipos registrados.</p>
                 </div>
-                <div class="col-md-4 mb-0">
-                    <label for="search">Buscar:</label>
-                    <input type="text" id="search" wire:model.debounce.300ms="search" class="form-control" placeholder="Buscar por ID, OC o CC...">
+            </div>
+            <div class="row g-2 mt-2">
+                <div class="col-12 col-md-4">
+                    <label for="search">Número / OC / CC</label>
+                    <input type="search" id="search" wire:model.debounce.400ms="search" class="form-control" placeholder="Buscar por número o código">
+                </div>
+                <div class="col-12 col-md-4">
+                    <label for="estado-anticipo">Estado</label>
+                    <select id="estado-anticipo" wire:model="estado" class="form-control">
+                        <option value="">Todos los estados</option>
+                        @foreach ($estados as $opcion)
+                            <option value="{{ $opcion['id'] }}">{{ $opcion['nombre'] }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-12 col-md-4">
+                    <label for="tipo-anticipo">Tipo de orden</label>
+                    <select id="tipo-anticipo" wire:model="tipo" class="form-control">
+                        <option value="">Todos los tipos</option>
+                        <option value="1">Jurídica</option>
+                        <option value="2">Natural</option>
+                        <option value="4">Empleado</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label for="fecha-desde">Solicitud desde</label>
+                    <input id="fecha-desde" type="date" wire:model="fechaDesde" class="form-control">
+                </div>
+                <div class="col-12 col-md-3">
+                    <label for="fecha-hasta">Solicitud hasta</label>
+                    <input id="fecha-hasta" type="date" wire:model="fechaHasta" class="form-control">
+                </div>
+                <div class="col-12 col-md-3">
+                    <label for="por-pagina">Por página</label>
+                    <select id="por-pagina" wire:model="porPagina" class="form-control">
+                        <option value="15">15</option>
+                        <option value="30">30</option>
+                        <option value="50">50</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-3 d-flex align-items-end">
+                    <button type="button" wire:click="limpiarFiltros" class="btn btn-outline-secondary mb-0">Limpiar filtros</button>
                 </div>
             </div>
         </div>
@@ -36,7 +75,7 @@
                     </thead>
                     <tbody>
                         @forelse ($ordenes as $anticipo)
-                            <tr>
+                            <tr wire:key="anticipo-{{ $anticipo->id }}">
                                 <td style="min-width: 14rem;">
                                     <div class="d-flex px-2 py-1">
                                         <div>
@@ -75,7 +114,7 @@
 
                                 <td>
                                     <span class="badge badge-sm {{ $anticipo->estado_id == 6 ? 'bg-gradient-danger' : 'bg-gradient-info' }}">
-                                        {{ $anticipo->estado->description ?? 'Sin Estado' }}
+                                        {{ $anticipo->estado?->description ?? $anticipo->estado?->descripction ?? $anticipo->estado?->codigo ?? 'Sin Estado' }}
                                     </span>
                                 </td>
 
@@ -94,6 +133,12 @@
                         @endforelse
                     </tbody>
                 </table>
+            </div>
+            <div class="px-3 py-3">
+                @if ($ordenes->total())
+                    <p class="text-xs text-secondary mb-2">Mostrando {{ $ordenes->firstItem() }} a {{ $ordenes->lastItem() }} de {{ $ordenes->total() }} anticipos.</p>
+                @endif
+                {{ $ordenes->links() }}
             </div>
         </div>
     </div>

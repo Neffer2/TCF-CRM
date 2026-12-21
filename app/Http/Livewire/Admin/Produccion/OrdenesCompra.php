@@ -28,6 +28,12 @@ class OrdenesCompra extends Component
     public $tipo;                  // ID del tipo de orden de compra
     public $productor;             // ID del productor para filtrar órdenes
     public $documento;             // Documento del tercero para filtrar órdenes
+    public $busquedaOrden = '';
+    public $nombreTercero = '';
+    public $documentoTercero = '';
+    public $soloConEvidencias = false;
+    public $soloConContrato = false;
+    public $soloConNotificaciones = false;
 
     // COLECCIONES PARA OPCIONES DE FILTROS
     public $estados = [];          // Lista de estados disponibles
@@ -47,6 +53,50 @@ class OrdenesCompra extends Component
     public function render(){
         // Inicia la consulta base
         $query = OrdenCompra::query();
+
+        if ($this->soloConEvidencias) {
+            $query->whereHas('evidencias');
+        }
+
+        if ($this->soloConContrato) {
+            $query->whereHas('naturalInfo', function ($natural) {
+                $natural->whereNotNull('contrato')->where('contrato', '<>', '');
+            });
+        }
+
+        if ($this->soloConNotificaciones) {
+            // Mismo criterio que el indicador de novedades de la lista del productor.
+            $query->where('estado_id', 3)->where(function ($orden) {
+                $orden->whereHas('evidencias')->orWhereHas('naturalInfo', function ($natural) {
+                    $natural->whereNotNull('contrato')->where('contrato', '<>', '');
+                });
+            });
+        }
+
+        if (trim($this->busquedaOrden) !== '') {
+            $busqueda = trim($this->busquedaOrden);
+            $query->where(function ($orden) use ($busqueda) {
+                $orden->where('cod_oc', 'LIKE', "%{$busqueda}%")
+                    ->orWhere('id', 'LIKE', "%{$busqueda}%");
+            });
+        }
+
+        if (trim($this->nombreTercero) !== '' || trim($this->documentoTercero) !== '') {
+            $nombre = trim($this->nombreTercero);
+            $documento = trim($this->documentoTercero);
+            $query->whereHas('naturalInfo.tercero', function ($tercero) use ($nombre, $documento) {
+                if ($nombre !== '') {
+                    $tercero->where(function ($nombres) use ($nombre) {
+                        $nombres->where('nombre', 'LIKE', "%{$nombre}%")
+                            ->orWhere('apellido', 'LIKE', "%{$nombre}%")
+                            ->orWhereRaw("CONCAT(nombre, ' ', apellido) LIKE ?", ["%{$nombre}%"]);
+                    });
+                }
+                if ($documento !== '') {
+                    $tercero->where('cedula', 'LIKE', "%{$documento}%");
+                }
+            });
+        }
 
         // Filtro por estado de la orden de compra
         if ($this->estado){
@@ -133,6 +183,21 @@ class OrdenesCompra extends Component
         $this->productores = User::select('id', 'name')->where('rol', 7)->get();
     }
 
+    public function updated($property)
+    {
+        if (in_array($property, ['busquedaOrden', 'nombreTercero', 'documentoTercero', 'estado', 'fecha', 'año', 'soloConEvidencias', 'soloConContrato', 'soloConNotificaciones'], true)) {
+            $this->resetPage();
+        }
+    }
+
+    public function limpiarFiltrosProductor()
+    {
+        $this->reset(['busquedaOrden', 'nombreTercero', 'documentoTercero', 'estado', 'soloConEvidencias', 'soloConContrato', 'soloConNotificaciones']);
+        $this->fecha = 'desc';
+        $this->getAños();
+        $this->resetPage();
+    }
+
     /**
      * Obtiene todos los tipos de órdenes de compra disponibles
      */
@@ -166,10 +231,6 @@ class OrdenesCompra extends Component
      * Valida la selección y carga la información completa del año
      */
     public function updatedAño(){
-        $this->validate([
-            'año' => 'required'
-        ]);
-
-        $this->yearInfo = Año::find($this->año);
+        $this->yearInfo = $this->año ? Año::find($this->año) : null;
     }
 }

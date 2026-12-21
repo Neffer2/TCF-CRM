@@ -3,17 +3,28 @@
 namespace App\Http\Livewire\Productor\Anticipo;
 
 use App\Models\Anticipo;
+use App\Models\Estados_Anticipo;
 use App\Models\OrdenCompra;
 use App\Services\SaldoAnticipoJuridico;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
+use Livewire\WithPagination;
 use App\Exports\AnticipoOrdenes;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ListaAnticipos extends Component
 {
+    use WithPagination;
+
+    protected $paginationTheme = 'bootstrap';
+
     public $search = '';
-    public $ordenes = [];
+    public $estado = '';
+    public $tipo = '';
+    public $fechaDesde = '';
+    public $fechaHasta = '';
+    public $porPagina = 15;
+    public $estados = [];
     public $anticipo_id;
 
     // Propiedades para el modal de detalle / edición
@@ -31,21 +42,30 @@ class ListaAnticipos extends Component
 
     public function render()
     {
-        $this->listaAnticipos();
+        $ordenes = $this->listaAnticipos();
 
         $totalOrden = $this->orden ? $this->orden->ordenItems->sum('vtotal_oc') : 0;
 
-        return view('livewire.productor.anticipos.lista-anticipos', compact('totalOrden'));
+        return view('livewire.productor.anticipos.lista-anticipos', compact('totalOrden', 'ordenes'));
     }
 
     public function mount($anticipo_id = null)
     {
         $this->anticipo_id = $anticipo_id;
+        $this->estados = Estados_Anticipo::orderBy('id')->get()->map(function ($estado) {
+            return [
+                'id' => $estado->id,
+                'nombre' => $estado->description ?? $estado->descripction ?? $estado->codigo ?? ('Estado ' . $estado->id),
+            ];
+        })->all();
     }
 
     public function listaAnticipos()
     {
-        $this->ordenes = Anticipo::with([
+        $busqueda = trim((string) $this->search);
+        $porPagina = in_array((int) $this->porPagina, [15, 30, 50], true) ? (int) $this->porPagina : 15;
+
+        return Anticipo::with([
                 'ordenCompra.tipo',
                 'ordenCompra.presupuesto',
                 'estado'
@@ -64,17 +84,36 @@ class ListaAnticipos extends Component
                         ->whereHas('naturalInfo', fn ($n) => $n->where('productor_id', auth()->id()));
                 });
             })
-            ->when($this->search, function ($query) {
-                $s = '%' . trim($this->search) . '%';
+            ->when($busqueda !== '', function ($query) use ($busqueda) {
+                $s = '%' . $busqueda . '%';
                 $query->where(function ($q) use ($s) {
                     $q->where('id', 'like', $s)
-                      ->orWhereHas('ordenCompra', fn ($q) => $q->where('cod_oc', 'like', $s))
+                      ->orWhereHas('ordenCompra', fn ($q) => $q->where('cod_oc', 'like', $s)->orWhere('id', 'like', $s))
                       ->orWhereHas('ordenCompra.presupuesto', fn ($p) => $p->where('cod_cc', 'like', $s));
                 });
             })
+            ->when($this->estado !== '' && $this->estado !== null, fn ($q) => $q->where('estado_id', $this->estado))
+            ->when($this->tipo !== '' && $this->tipo !== null, function ($q) {
+                $q->whereHas('ordenCompra', fn ($orden) => $orden->where('tipo_oc', $this->tipo));
+            })
+            ->when($this->fechaDesde, fn ($q) => $q->whereDate('created_at', '>=', $this->fechaDesde))
+            ->when($this->fechaHasta, fn ($q) => $q->whereDate('created_at', '<=', $this->fechaHasta))
             ->orderByDesc('created_at')
-            ->take(50)
-            ->get();
+            ->orderByDesc('id')
+            ->paginate($porPagina);
+    }
+
+    public function updated($property)
+    {
+        if (in_array($property, ['search', 'estado', 'tipo', 'fechaDesde', 'fechaHasta', 'porPagina'], true)) {
+            $this->resetPage();
+        }
+    }
+
+    public function limpiarFiltros()
+    {
+        $this->reset(['search', 'estado', 'tipo', 'fechaDesde', 'fechaHasta', 'porPagina']);
+        $this->resetPage();
     }
 
     // Carga los datos del anticipo y la orden de compra asociada con sus items
@@ -138,11 +177,11 @@ class ListaAnticipos extends Component
                         'detalles_pago' => trim($this->detalles_pago),
                         'porcentaje_anticipo' => $this->porcentaje_anticipo,
                         'total_anticipo' => $total,
-                        'estado_id' => 2,
+                        'estado_id' => 3,
                     ]);
                 });
                 $this->cerrarModal();
-                session()->flash('message', 'El anticipo fue actualizado y reenviado a líder de producción');
+                session()->flash('message', 'El anticipo fue actualizado y reenviado a controller');
                 return;
             }
             // Se recalcura el total en servidor por seguridad antes de actualizar
@@ -155,11 +194,11 @@ class ListaAnticipos extends Component
                 'detalles_pago' => trim($this->detalles_pago),
                 'porcentaje_anticipo' => $this->porcentaje_anticipo,
                 'total_anticipo'      => $totalCalculado,
-                'estado_id'           => 2,
+                'estado_id'           => 3,
             ]);
 
             $this->cerrarModal();
-            session()->flash('message', 'El anticipo fue actualizado y reenviado a lider de produccion');
+            session()->flash('message', 'El anticipo fue actualizado y reenviado a controller');
         }
     }
 

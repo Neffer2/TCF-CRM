@@ -16,6 +16,8 @@ class Anticipos extends Component
     // Propiedades para la gestión del detalle
     public $selectedAnticipo = null;
     public $showModal = false;
+    public $documentoOrdenUrl = null;
+    public $contratoUrl = null;
     public $fechalider = null;
 
     // Propiedad para la observación de rechazo
@@ -35,6 +37,8 @@ class Anticipos extends Component
     
     public function verDetalle($id)
     {
+        $this->documentoOrdenUrl = null;
+        $this->contratoUrl = null;
         $this->selectedAnticipo = Anticipo::with([
             'ordenCompra.tipo',
             'ordenCompra.presupuesto',
@@ -43,8 +47,40 @@ class Anticipos extends Component
         ])->find($id);
 
         if ($this->selectedAnticipo) {
+            $orden = $this->selectedAnticipo->ordenCompra;
+            $tipo = (int) $orden?->tipo_oc;
+
+            if ($orden && in_array($tipo, [1, 2], true)) {
+                $this->documentoOrdenUrl = $this->urlDocumento($orden->archivo_orden_helisa)
+                    ?? route('orden-compra.pdf', $orden);
+
+                if ($tipo === 2) {
+                    $orden->loadMissing('naturalInfo');
+                    $this->contratoUrl = $this->urlDocumento($orden->naturalInfo?->contrato);
+                }
+
+                if ($tipo === 1) {
+                    $orden->loadMissing('anticipos.estado');
+                }
+            }
+
             $this->showModal = true;
         }
+    }
+
+    private function urlDocumento(?string $ruta): ?string
+    {
+        if (!$ruta) {
+            return null;
+        }
+
+        if (preg_match('~^https?://~i', $ruta)) {
+            return $ruta;
+        }
+
+        $ruta = ltrim($ruta, '/');
+        $ruta = preg_replace('~^(public/|storage/)~', '', $ruta);
+        return asset('storage/' . $ruta);
     }
     public function formatearFecha($fecha)
     {
@@ -59,6 +95,8 @@ class Anticipos extends Component
     {
         $this->showModal = false;
         $this->selectedAnticipo = null;
+        $this->documentoOrdenUrl = null;
+        $this->contratoUrl = null;
     }
 
     public function aprobarAnticipo()

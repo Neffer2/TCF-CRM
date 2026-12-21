@@ -279,6 +279,7 @@
                                 </div>
                             </div>
 
+                            @if (in_array((int) $selectedAnticipo->ordenCompra?->tipo_oc, [1, 2], true))
                             <!-- Tabla de Ítems de la Orden de Compra -->
                             <h6 class="mb-2">Ítems de la Orden de Compra</h6>
                             <div class="table-responsive border rounded mb-3">
@@ -320,12 +321,70 @@
                                 </table>
                             </div>
 
-                            <div class="form-gruop mb-0">
+                            @if ($documentoOrdenUrl)
+                                <div class="border rounded p-3 mb-3">
+                                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                        <h6 class="mb-0">Documento de la orden de compra</h6>
+                                        <a href="{{ $documentoOrdenUrl }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary mb-0">Abrir OC</a>
+                                    </div>
+                                    <details class="mt-2">
+                                        <summary>Vista previa de la OC</summary>
+                                        <iframe src="{{ $documentoOrdenUrl }}" title="Orden de compra" loading="lazy" width="100%" height="600"></iframe>
+                                    </details>
+                                </div>
+                            @endif
+
+                            @if ((int) $selectedAnticipo->ordenCompra?->tipo_oc === 2)
+                                <div class="border rounded p-3 mb-3">
+                                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                        <h6 class="mb-0">Contrato firmado</h6>
+                                        @if ($contratoUrl)
+                                            <a href="{{ $contratoUrl }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary mb-0">Abrir contrato</a>
+                                        @else
+                                            <span class="text-sm text-secondary">Sin contrato registrado</span>
+                                        @endif
+                                    </div>
+                                    @if ($contratoUrl)
+                                        <details class="mt-2">
+                                            <summary>Vista previa del contrato</summary>
+                                            <iframe src="{{ $contratoUrl }}" title="Contrato firmado" loading="lazy" width="100%" height="600"></iframe>
+                                        </details>
+                                    @endif
+                                </div>
+                            @endif
+
+                            @if ((int) $selectedAnticipo->ordenCompra?->tipo_oc === 1 && $selectedAnticipo->ordenCompra->anticipos->count() > 1)
+                                <div class="border rounded p-3 mb-3">
+                                    <h6>Anticipos de esta OC</h6>
+                                    <div class="table-responsive">
+                                        <table class="table table-sm mb-0">
+                                            <thead><tr><th>Anticipo</th><th>Fecha</th><th>Monto</th><th>Estado</th><th>Documento</th></tr></thead>
+                                            <tbody>
+                                                @foreach ($selectedAnticipo->ordenCompra->anticipos as $relacionado)
+                                                    <tr>
+                                                        <td>#{{ $relacionado->id }} @if ($relacionado->id == $selectedAnticipo->id) <span class="badge bg-gradient-primary">Actual</span> @endif</td>
+                                                        <td>{{ $relacionado->created_at?->format('d/m/Y H:i') ?? 'N/A' }}</td>
+                                                        <td>$ {{ number_format($relacionado->total_anticipo ?? 0, 2) }}</td>
+                                                        <td>{{ $relacionado->estado?->description ?? $relacionado->estado?->nombre ?? 'Sin estado' }}</td>
+                                                        <td><a href="{{ route('anticipos.pdf', $relacionado->id) }}" target="_blank" rel="noopener">Ver PDF</a></td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            @endif
+
+                            @endif
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                                    <h6 class="mb-0">Documento del anticipo</h6>
+                                    <a href="{{ route('anticipos.pdf', $selectedAnticipo->id) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary mb-0">Abrir PDF</a>
+                                </div>
                                 <embed wire:key="pdf-{{ $selectedAnticipo->id }}"
                                     src="{{ route('anticipos.pdf', $selectedAnticipo->id) }}"
                                     width="100%" height="900" type="application/pdf">
                             </div>
-
                             <div class="form-group mb-3">
                                 <label for="justificacion_productor" class="form-control-label text-xs font-weight-bold text-primary">
                                     Justificacion del productor
