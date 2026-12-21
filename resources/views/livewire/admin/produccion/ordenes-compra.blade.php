@@ -203,7 +203,7 @@
 @elseif(Auth::user()->rol == 7)
     <div>
         <div class="card">
-            <div class="card-header p-0 mx-3 mt-3 position-relative z-index-1 col-md-6">
+            <div class="card-header p-0 mx-3 mt-3 position-relative z-index-1">
                 <div class="row">
                     <div class="col-md-12">
                         <h3 class="mb-0">Ordenes de compra</h3>
@@ -213,24 +213,35 @@
                         <label for="comercial">Buscar:</label>
                         <input type="text" wire:model="cod_cc" class="form-control" placeholder="Centro de costos">
                     </div> --}}
-                    <div class="col-md-2">
-                        <label for="año">Año:</label>
-                        <select wire:model="año" class="form-control">
-                            <option value="">Seleccionar</option>
+                    <div class="col-12 col-md-4 mt-2">
+                        <label for="busqueda-orden-productor">Número de orden</label>
+                        <input id="busqueda-orden-productor" type="text" wire:model.debounce.400ms="busquedaOrden" class="form-control" placeholder="ID o código OC">
+                    </div>
+                    <div class="col-12 col-md-4 mt-2">
+                        <label for="nombre-tercero-productor">Nombre del tercero</label>
+                        <input id="nombre-tercero-productor" type="text" wire:model.debounce.400ms="nombreTercero" class="form-control" placeholder="Nombre o apellido">
+                    </div>
+                    <div class="col-12 col-md-4 mt-2">
+                        <label for="documento-tercero-productor">Documento del tercero</label>
+                        <input id="documento-tercero-productor" type="text" wire:model.debounce.400ms="documentoTercero" class="form-control" placeholder="Número de documento">
+                    </div>
+                    <div class="col-12 col-md-3 mt-2">
+                        <label for="anio-productor">Año:</label>
+                        <select id="anio-productor" wire:model="año" class="form-control">
+                            <option value="">Todos los años</option>
                             @foreach ($años as $año)
                                 <option value="{{ $año->id }}">{{ $año->description }}</option>
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-12 col-md-3 mt-2">
                         <label for="filtro_fecha">Fecha:</label>
                         <select id="filtro_fecha" class="form-control" wire:model="fecha">
-                            <option value="asc">Seleccionar</option>
                             <option value="asc">M&aacute;s antiguos</option>
                             <option value="desc">M&aacute;s recientes</option>
                         </select>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-12 col-md-3 mt-2">
                         <label for="estado">Estados:</label>
                         <select id="estado" class="form-control" wire:model="estado">
                             <option value="">Seleccionar</option>
@@ -238,6 +249,25 @@
                                 <option value="{{ $estado->id }}">{{ $estado->description }}</option>
                             @endforeach
                         </select>
+                    </div>
+                    <div class="col-12 col-md-3 mt-2 d-flex align-items-end">
+                        <button type="button" wire:click="limpiarFiltrosProductor" class="btn btn-outline-secondary mb-0">Limpiar filtros</button>
+                    </div>
+                    <div class="col-12 mt-3">
+                        <div class="d-flex flex-wrap gap-3">
+                            <label class="d-flex align-items-center gap-2">
+                                <input type="checkbox" wire:model="soloConEvidencias">
+                                Con evidencias
+                            </label>
+                            <label class="d-flex align-items-center gap-2">
+                                <input type="checkbox" wire:model="soloConContrato">
+                                Con contrato firmado
+                            </label>
+                            <label class="d-flex align-items-center gap-2">
+                                <input type="checkbox" wire:model="soloConNotificaciones">
+                                Con notificaciones pendientes
+                            </label>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -251,7 +281,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach ($ordenes as $key => $orden)
+                        @forelse ($ordenes as $key => $orden)
                             <tr>
                                 <td style="width: 16rem;">
                                     <div class="d-flex px-2 py-1" title="Orden #{{ $orden->id }}">
@@ -456,7 +486,11 @@
                                     </td>
                                 </tr>
                             @endif
-                        @endforeach
+                        @empty
+                            <tr>
+                                <td colspan="8" class="text-center text-secondary py-4">No se encontraron órdenes con estos filtros.</td>
+                            </tr>
+                        @endforelse
                         <tr>
                             @php
                                 $ordenesArray = $ordenes->toArray();
