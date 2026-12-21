@@ -4,6 +4,8 @@ namespace App\Http\Livewire\Productor\Anticipo;
 
 use App\Models\Anticipo;
 use App\Models\OrdenCompra;
+use App\Services\SaldoAnticipoJuridico;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use App\Exports\AnticipoOrdenes;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -120,9 +122,29 @@ class ListaAnticipos extends Component
     // Reenvía a validación con el cálculo recalculado en servidor
     public function reenviarValidacion()
     {
-        $this->validate();
+        $esJuridico = (int) $this->selectedAnticipo?->ordenCompra?->tipo_oc === 1;
+        $this->validate([
+            'detalles_pago' => 'required|string|max:255',
+            'porcentaje_anticipo' => $esJuridico ? 'required|numeric|min:0.01|max:100' : 'required|numeric|min:1|max:100',
+        ]);
 
         if ($this->selectedAnticipo && $this->selectedAnticipo->estado_id == 6) {
+            if ($esJuridico) {
+                DB::transaction(function () {
+                    $orden = OrdenCompra::lockForUpdate()->findOrFail($this->selectedAnticipo->oc_id);
+                    $total = SaldoAnticipoJuridico::calcular($orden, $this->porcentaje_anticipo, $this->selectedAnticipo->id);
+                    $this->selectedAnticipo->aprobadores_formato = null;
+                    $this->selectedAnticipo->update([
+                        'detalles_pago' => trim($this->detalles_pago),
+                        'porcentaje_anticipo' => $this->porcentaje_anticipo,
+                        'total_anticipo' => $total,
+                        'estado_id' => 2,
+                    ]);
+                });
+                $this->cerrarModal();
+                session()->flash('message', 'El anticipo fue actualizado y reenviado a líder de producción');
+                return;
+            }
             // Se recalcura el total en servidor por seguridad antes de actualizar
             $orden = OrdenCompra::with('ordenItems')->find($this->selectedAnticipo->oc_id);
             $baseCalculo = $orden ? $orden->ordenItems->sum('vtotal_oc') : 0;

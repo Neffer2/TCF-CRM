@@ -4,6 +4,9 @@ namespace App\Http\Livewire\LiderProduccion\Anticipos;
 
 use Livewire\Component;
 use App\Models\Anticipo;
+use App\Models\OrdenCompra;
+use App\Services\SaldoAnticipoJuridico;
+use Illuminate\Support\Facades\DB;
 
 class ActualizacionesAnticipo extends Component
 {
@@ -58,11 +61,28 @@ class ActualizacionesAnticipo extends Component
     public function reEnviarRevision()
     {
         $this->validate([
-            'porcentaje_anticipo' => 'required|numeric|min:1|max:100',
+            'porcentaje_anticipo' => (int) $this->selectedAnticipo?->ordenCompra?->tipo_oc === 1
+                ? 'required|numeric|min:0.01|max:100' : 'required|numeric|min:1|max:100',
             'total_anticipo'      => 'required|numeric|min:0',
         ]);
 
         if ($this->selectedAnticipo) {
+            if ((int) $this->selectedAnticipo->ordenCompra?->tipo_oc === 1) {
+                DB::transaction(function () {
+                    $orden = OrdenCompra::lockForUpdate()->findOrFail($this->selectedAnticipo->oc_id);
+                    $total = SaldoAnticipoJuridico::calcular($orden, $this->porcentaje_anticipo, $this->selectedAnticipo->id);
+                    $this->selectedAnticipo->aprobadores_formato = null;
+                    $this->selectedAnticipo->update([
+                        'porcentaje_anticipo' => $this->porcentaje_anticipo,
+                        'total_anticipo' => $total,
+                        'estado_id' => 1,
+                        'justificacion_rechazo' => null,
+                    ]);
+                });
+                session()->flash('message', 'Anticipo #' . $this->selectedAnticipo->id . ' actualizado y reenviado a revisión.');
+                $this->cerrarModal();
+                return;
+            }
             $this->selectedAnticipo->aprobadores_formato = null;
             $this->selectedAnticipo->update([
                 'porcentaje_anticipo'   => $this->porcentaje_anticipo,
@@ -73,6 +93,14 @@ class ActualizacionesAnticipo extends Component
 
             session()->flash('message', 'Anticipo #' . $this->selectedAnticipo->id . ' actualizado y reenviado a revisión.');
             $this->cerrarModal();
+        }
+    }
+
+    public function updatedPorcentajeAnticipo()
+    {
+        if ((int) $this->selectedAnticipo?->ordenCompra?->tipo_oc === 1 && is_numeric($this->porcentaje_anticipo)) {
+            $valor = $this->selectedAnticipo->ordenCompra->ordenItems()->sum('vtotal_oc');
+            $this->total_anticipo = round($valor * $this->porcentaje_anticipo / 100, 2);
         }
     }
 

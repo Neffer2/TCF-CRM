@@ -124,7 +124,8 @@
                                 <div class="form-group">
                                     <label for="porcentaje_anticipo">% Anticipo:</label>
                                     <input type="number" id="porcentaje_anticipo" class="form-control"
-                                        wire:model="porcentaje_anticipo" min="1" max="100" step="1">
+                                        wire:model="porcentaje_anticipo" min="0.01" max="100" step="0.01">
+                                    <small class="text-muted">Porcentaje sobre el valor total de la OC.</small>
                                     @error('porcentaje_anticipo')
                                         <div class="text-invalid">{{ $message }}</div>
                                     @enderror
@@ -138,7 +139,19 @@
                                 </div>
                             </div>
                         </div>
-
+                        @if ($orden)
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <strong>Anticipos vigentes:</strong> $ {{ number_format($totalAnticiposPrevios, 2, ',', '.') }}
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>Saldo disponible para anticipos:</strong> $ {{ number_format($saldoDisponible, 2, ',', '.') }}
+                                </div>
+                            </div>
+                            @if ($total_anticipo > $saldoDisponible)
+                                <div class="alert alert-warning">El anticipo supera el saldo disponible de la OC.</div>
+                            @endif
+                        @endif
                         <div>
                             <div class="col-md-12">
                                 <div class="form-group">
@@ -155,7 +168,7 @@
                             <div class="col-md-12">
                                 @include('partials.detalles-pago-anticipo')
                                 <button class="btn bg-gradient-primary" wire:click="nuevoAnticipoJuridico"
-                                        wire:loading.attr="disabled">Crear Anticipo</button>
+                                        wire:loading.attr="disabled" @if ($orden && $total_anticipo > $saldoDisponible) disabled @endif>Crear Anticipo</button>
                             </div>
                         </div>
                     @endif

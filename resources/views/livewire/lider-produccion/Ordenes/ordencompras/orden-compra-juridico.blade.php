@@ -162,7 +162,7 @@
                                 </button>
                             </div>
                         </div>
-                    @elseif($orden_compra && (int) $orden_compra->estado_id === 8 && !$orden_compra->archivo_remision || $orden_compra && ()int) $orden_compra->estado_id === 8 && !$orden_compra->archivo_cuenta_cobro)
+                    @elseif($orden_compra && (int) $orden_compra->estado_id === 8 && !$orden_compra->archivo_remision || $orden_compra && (int) $orden_compra->estado_id === 8 && !$orden_compra->archivo_cuenta_cobro)
                         <div class="row mt-4">
                             <div class="col-12 d-flex justify-content-end gap-2">
                                 <button type="button" wire:click="cambiarEstado(3)" class="btn bg-gradient-danger mb-0">
