@@ -275,6 +275,7 @@ class Natural extends Component
         $orden->estado_id = 7;
         $orden->save();
 
+        $this->ocNaturalSolicitarEvidencias($orden);
         if ($orden->naturalInfo?->tercero?->telefono) {
             $this->oc_evidencias($orden->naturalInfo->tercero, $orden->id);
         }
@@ -356,8 +357,8 @@ class Natural extends Component
             ]);
         }
 
-        if ($tercero && $tercero->telefono) {
-            $this->oc_natura_creada($tercero, $orden->id);
+        if ((int) $orden->tipo_oc === 2) {
+            $this->ocNaturalSolicitudAprobacion($orden);
         }
 
         $this->resetFields([
@@ -459,9 +460,6 @@ class Natural extends Component
                 'estado_id' => 7,
             ]);
 
-            if ($this->queriedOrden->naturalInfo->tercero->telefono){
-                $this->oc_evidencias($this->queriedOrden->naturalInfo->tercero, $this->queriedOrden->id);
-            }
         }else {
             // Si la orden de compra ya tiene evidencias, actualiza el estado a 9:  Equipo controller
             $this->queriedOrden->update([
@@ -492,6 +490,14 @@ class Natural extends Component
                 'tipo_servicio' => $item['tipo_servicio'],
                 'tipo_contrato' => $item['tipo_contrato'],
             ]);
+        }
+
+        if ((int) $this->queriedOrden->estado_id === 7) {
+            $this->ocNaturalSolicitarEvidencias($this->queriedOrden);
+            $tercero = $this->queriedOrden->naturalInfo->tercero;
+            if ($tercero?->telefono) {
+                $this->oc_evidencias($tercero, $this->queriedOrden->id);
+            }
         }
 
         // Limpia los campos y colecciones

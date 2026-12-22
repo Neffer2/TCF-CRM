@@ -274,6 +274,82 @@ trait Email
     /*
         * NOTIFICACIONES ORDENES DE TRABAJO NATURALES
     */
+    public function ocNaturalSolicitudAprobacion($orden)
+    {
+        $productor = $orden->naturalInfo->productor;
+        $tercero = $orden->naturalInfo->tercero;
+        $lideres = \App\Models\User::where('rol', 6)->get(['name', 'email']);
+        $recipients = $lideres->map(fn ($lider) => [
+            'name' => $lider->name,
+            'email' => $lider->email,
+        ])->all();
+        $nombre = e(trim(($tercero->nombre ?? '') . ' ' . ($tercero->apellido ?? '')));
+        $body = '<p>El productor <b>' . e($productor->name) . '</b> ha creado la orden de compra natural #' . $orden->id
+            . ' para <b>' . $nombre . '</b> y solicita su aprobación.</p>';
+        $body .= '<p>Ingresa a BullCRM para revisar la orden y aprobarla o rechazarla.</p>';
+
+        return $this->sendMail('OC natural #' . $orden->id . ' pendiente de aprobación', $body,
+            'Solicitud de aprobación de OC natural #' . $orden->id, null, $recipients);
+    }
+
+    public function ocNaturalAprobada($orden)
+    {
+        $productor = $orden->naturalInfo->productor;
+        $codigo = e($orden->cod_oc ?? $orden->id);
+        $body = '<p>La orden de compra natural <b>' . $codigo . '</b> ha sido <b>APROBADA</b>.</p>'
+            . '<p>Se adjunta la orden de compra en PDF.</p>';
+
+        return $this->sendMail('OC natural ' . ($orden->cod_oc ?? $orden->id) . ' aprobada', $body,
+            'Orden de compra aprobada', null, [['name' => $productor->name, 'email' => $productor->email]], [],
+            $orden->archivo_orden_helisa);
+    }
+
+    public function ocNaturalEnviarContrato($orden)
+    {
+        $tercero = $orden->naturalInfo->tercero;
+        if (!$tercero || !$tercero->correo) {
+            return false;
+        }
+
+        $url = route('consulta-terceros') . '?' . http_build_query(['orden' => $orden->id]);
+        $body = '<p>Tu orden de compra natural ha sido aprobada. Revisa tus datos, lee el contrato y fírmalo en el portal.</p>'
+            . '<p><a href="' . e($url) . '">Consultar y firmar contrato</a></p>';
+
+        return $this->sendMail('Contrato pendiente de firma · OC ' . ($orden->cod_oc ?? $orden->id), $body,
+            'Ingresa para firmar el contrato: ' . $url, null,
+            [['name' => $tercero->nombre, 'email' => $tercero->correo]]);
+    }
+
+    public function ocNaturalRechazada($orden)
+    {
+        $productor = $orden->naturalInfo->productor;
+        $codigo = $orden->cod_oc ?? $orden->id;
+        $body = '<p>La orden de compra natural <b>' . e($codigo) . '</b> ha sido <b>RECHAZADA</b>.</p>'
+            . '<p>Justificación del líder de producción: ' . e($orden->justificacion_rechazo) . '</p>';
+
+        return $this->sendMail('OC natural ' . $codigo . ' rechazada', $body,
+            'Orden de compra rechazada. Justificación: ' . $orden->justificacion_rechazo, null,
+            [['name' => $productor->name, 'email' => $productor->email]]);
+    }
+
+    public function ocNaturalSolicitarEvidencias($orden)
+    {
+        $tercero = $orden->naturalInfo->tercero;
+        if (!$tercero || !$tercero->correo) {
+            return false;
+        }
+
+        $url = route('consulta-terceros') . '?' . http_build_query(['orden' => $orden->id]);
+        $codigo = $orden->cod_oc ?? $orden->id;
+        $body = '<p>El productor confirmó la información de la cuenta de cobro de la OC <b>' . e($codigo)
+            . '</b>. Por favor adjunta las evidencias del trabajo realizado.</p>'
+            . '<p><a href="' . e($url) . '">Adjuntar evidencias</a></p>';
+
+        return $this->sendMail('Solicitud de evidencias · OC ' . $codigo, $body,
+            'Adjunta las evidencias en: ' . $url, null,
+            [['name' => $tercero->nombre, 'email' => $tercero->correo]]);
+    }
+
     public function ocNaturalFirmada($orden){
         $recipients = [];
         $cc = [];
@@ -283,6 +359,10 @@ trait Email
             La orden de trabajo de <b>".$orden->naturalInfo->tercero->nombre." ".$orden->naturalInfo->tercero->apellido."</b> ha sido <b>FIRMADA.</b> <br>
             Revisa el real ejecutado y confirma que la información esté correctamente diligenciada.
         </p>";
+
+        if ($orden->naturalInfo->contrato) {
+            $body .= '<p><a href="' . e($orden->naturalInfo->contrato) . '">Ver contrato firmado</a></p>';
+        }
 
         array_push($recipients, [
             'name'=> $orden->naturalInfo->productor->name,
@@ -480,8 +560,8 @@ trait Email
 
             /* Archivos adjuntos */
             if ($attachment) {
-                $archivo_pago = str_replace('public/', '', $attachment);
-                $mail->addAttachment("storage/{$archivo_pago}");
+                $archivo_pago = preg_replace('#^public/#', '', $attachment);
+                $mail->addAttachment(\Illuminate\Support\Facades\Storage::disk('public')->path($archivo_pago));
             }
 
             $mail->isHTML(true);

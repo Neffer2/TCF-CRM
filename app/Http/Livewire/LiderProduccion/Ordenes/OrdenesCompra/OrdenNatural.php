@@ -197,6 +197,15 @@ class OrdenNatural extends Component
                 return;
             }
             
+            if ((int) $this->queriedOrden->estado_id === 3 && (int) $this->queriedOrden->tipo_oc === 2) {
+                $this->ocNaturalAprobada($this->queriedOrden);
+                $this->ocNaturalEnviarContrato($this->queriedOrden);
+                $tercero = $this->queriedOrden->naturalInfo->tercero;
+                if ($tercero && $tercero->telefono) {
+                    $this->oc_natura_creada($tercero, $this->queriedOrden->id);
+                }
+            }
+
             if (method_exists($this, 'ocNaturalRevisionContabilidad')) {
                 $this->ocNaturalRevisionContabilidad($this->queriedOrden);
             }
@@ -241,6 +250,10 @@ class OrdenNatural extends Component
                 $this->queriedOrden->justificacion_rechazo = $this->justificacion_rechazo;
                 $this->queriedOrden->estado_id = $estado;
                 $this->queriedOrden->save();
+            }
+
+            if (!$rechazoCuentaCobro && (int) $this->queriedOrden->tipo_oc === 2) {
+                $this->ocNaturalRechazada($this->queriedOrden);
             }
 
             if (!$rechazoCuentaCobro && method_exists($this, 'oc_evidencias_rechazadas')) {
