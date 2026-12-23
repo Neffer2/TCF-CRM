@@ -127,6 +127,8 @@ class OrdenNatural extends Component
             $this->queriedOrden->fecha_aprobacion = now();
             $this->queriedOrden->save();
 
+            $this->ocNaturalCuentaCobroAContabilidad($this->queriedOrden);
+
             return redirect()->route('orden-compra')->with(
                 'success', 'Cuenta de cobro aprobada y enviada a Contabilidad.'
             );

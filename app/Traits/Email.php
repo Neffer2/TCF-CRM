@@ -332,6 +332,21 @@ trait Email
             [['name' => $productor->name, 'email' => $productor->email]]);
     }
 
+    public function ocNaturalCuentaCobroRevisionProduccion($orden)
+    {
+        $lideres = \App\Models\User::where('rol', 6)->get(['name', 'email']);
+        $recipients = $lideres->map(fn ($lider) => [
+            'name' => $lider->name,
+            'email' => $lider->email,
+        ])->all();
+        $codigo = $orden->cod_oc ?? $orden->id;
+        $body = '<p>Controller aprobó la cuenta de cobro y las evidencias de la OC natural <b>' . e($codigo)
+            . '</b>.</p><p>Ingresa a BullCRM para revisar la información y aprobarla o rechazarla.</p>';
+
+        return $this->sendMail('Cuenta de cobro pendiente de aprobación · OC ' . $codigo, $body,
+            'Cuenta de cobro de la OC ' . $codigo . ' pendiente de revisión de producción.', null, $recipients);
+    }
+
     public function ocNaturalSolicitarEvidencias($orden)
     {
         $tercero = $orden->naturalInfo->tercero;
@@ -457,6 +472,16 @@ trait Email
         $this->sendMail($subject, $body, $altBody, null, $recipients, $cc);
     }
 
+    public function ocNaturalCuentaCobroAContabilidad($orden)
+    {
+        $codigo = $orden->cod_oc ?? $orden->id;
+        $body = '<p>El líder de producción aprobó la cuenta de cobro de la OC natural <b>' . e($codigo)
+            . '</b>.</p><p>Contabilidad, por favor revisa la cuenta de cobro adjunta y continúa con su causación.</p>';
+
+        return $this->sendMail('Cuenta de cobro aprobada · OC ' . $codigo, $body,
+            'Cuenta de cobro aprobada por producción.', null, $this->contabilidad, [], $orden->archivo_cuenta_cobro);
+    }
+
     public function ocNaturalRevisionContabilidad($orden){
         $recipients = [];
         $cc = [];
@@ -580,6 +605,62 @@ trait Email
     /* *** */
 
     /* ORDENES COMPRA */
+    public function ocJuridicaSolicitudAprobacion($orden)
+    {
+        $lideres = \App\Models\User::where('rol', 6)->get(['name', 'email']);
+        $recipients = $lideres->map(fn ($lider) => [
+            'name' => $lider->name,
+            'email' => $lider->email,
+        ])->all();
+        $productor = $orden->presupuesto_resuelto?->productor_info?->name ?? 'Productor';
+        $body = '<p><b>' . e($productor) . '</b> envió la OC jurídica #' . $orden->id
+            . ' para aprobación.</p><p>Ingresa a BullCRM para revisar la cotización y la orden.</p>';
+
+        return $this->sendMail('OC jurídica pendiente de aprobación · #' . $orden->id, $body,
+            'Solicitud de aprobación de OC jurídica #' . $orden->id, null, $recipients);
+    }
+
+    public function ocJuridicaRechazada($orden, $esGr = false)
+    {
+        $productor = $orden->presupuesto_resuelto?->productor_info;
+        if (!$productor) {
+            return false;
+        }
+        $tipo = $esGr ? 'GR' : 'OC jurídica';
+        $codigo = $orden->cod_oc ?? $orden->id;
+        $body = '<p>Se rechazó ' . $tipo . ' de la orden <b>' . e($codigo) . '</b>.</p>'
+            . '<p>Justificación: ' . e($orden->justificacion_rechazo) . '</p>';
+
+        return $this->sendMail($tipo . ' rechazado · OC ' . $codigo, $body,
+            'Justificación: ' . $orden->justificacion_rechazo, null,
+            [['name' => $productor->name, 'email' => $productor->email]]);
+    }
+
+    public function ocJuridicaGrAContabilidad($orden)
+    {
+        $codigo = $orden->cod_oc ?? $orden->id;
+        $body = '<p>El líder de producción aprobó el GR de la OC jurídica <b>' . e($codigo) . '</b>.</p>'
+            . '<p>Contabilidad, revisa el GR adjunto para continuar con la causación.</p>';
+
+        return $this->sendMail('GR aprobado · OC jurídica ' . $codigo, $body,
+            'GR aprobado por producción.', null, $this->contabilidad, [], $orden->archivo_gr);
+    }
+
+    public function ocJuridicaGrRevisionProduccion($orden)
+    {
+        $lideres = \App\Models\User::where('rol', 6)->get(['name', 'email']);
+        $recipients = $lideres->map(fn ($lider) => [
+            'name' => $lider->name,
+            'email' => $lider->email,
+        ])->all();
+        $codigo = $orden->cod_oc ?? $orden->id;
+        $body = '<p>Se generó el GR de la OC jurídica <b>' . e($codigo)
+            . '</b>. Ingresa a BullCRM para revisar la remisión y aprobar el GR.</p>';
+
+        return $this->sendMail('GR pendiente de aprobación · OC jurídica ' . $codigo, $body,
+            'GR pendiente de aprobación.', null, $recipients);
+    }
+
     public function mailOrdenAprobada($orden){
         require base_path("vendor/autoload.php");
         $mail = new PHPMailer(true);     // Passing `true` enables exceptions

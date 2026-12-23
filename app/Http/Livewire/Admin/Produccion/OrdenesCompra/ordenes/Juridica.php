@@ -192,6 +192,7 @@ class Juridica extends Component{
                     return;
                 }
 
+                $this->mailOrdenAprobada($this->orden_compra);
                 $mensaje = 'Orden de compra APROBADA con éxito, código ' . $this->orden_compra->cod_oc . ' y PDF actualizado.';
 
             } else {
@@ -211,6 +212,7 @@ class Juridica extends Component{
             $this->orden_compra->estado_id = self::ESTADO_RECHAZADA;
             $this->orden_compra->update();
 
+            $this->ocJuridicaRechazada($this->orden_compra, (bool) $this->orden_compra->archivo_remision);
             $mensaje = 'Orden de compra RECHAZADA.';
         } else {
             abort(400);
@@ -250,6 +252,7 @@ class Juridica extends Component{
         }
 
         $this->mailGrGenerado($this->orden_compra);
+        $this->ocJuridicaGrRevisionProduccion($this->orden_compra);
         return redirect()->route('aprobaciones-ordenes-compra')
             ->with('success', '' . $this->orden_compra->gr . ' generado correctamente.');
     }

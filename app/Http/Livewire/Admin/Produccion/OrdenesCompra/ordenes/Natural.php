@@ -226,6 +226,8 @@ use SMS, Email;
                 $this->queriedOrden->estado_id = 8; //Lider de produccion
                 $this->queriedOrden->update();
 
+                $this->ocNaturalCuentaCobroRevisionProduccion($this->queriedOrden);
+
                 return redirect()->route('aprobaciones-ordenes-compra')->with('success', 'Las evidencias de la orden ' . $this->queriedOrden->id . ' han sido APROBADAS');
             }
 

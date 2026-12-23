@@ -295,6 +295,7 @@ class Juridica extends Component
 
             $this->deleteItems($this->orden_compra->id);
             $this->storeItems($this->orden_compra->id);
+            $orden = $this->orden_compra;
 
         } else {
 
@@ -315,6 +316,8 @@ class Juridica extends Component
 
             $this->storeItems($orden->id);
         }
+
+        $this->ocJuridicaSolicitudAprobacion($orden);
 
         $this->resetFields();
         $this->resetOcInfo();

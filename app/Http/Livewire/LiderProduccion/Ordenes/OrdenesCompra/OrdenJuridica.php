@@ -83,6 +83,8 @@ class OrdenJuridica extends Component {
                 $this->orden_compra->fecha_aprobacion = now();
                 $this->orden_compra->save();
 
+                $this->ocJuridicaGrAContabilidad($this->orden_compra);
+
                 return redirect()->route('orden-compra')->with(
                     'success', 'GR aprobado y enviado a contabilidad.'
                 );
@@ -128,6 +130,7 @@ class OrdenJuridica extends Component {
                 return;
             }
 
+            $this->mailOrdenAprobada($this->orden_compra);
             $mensaje = 'Orden de compra APROBADA con éxito.';
 
         } elseif ($estado == 3) {
@@ -152,6 +155,7 @@ class OrdenJuridica extends Component {
             $mensaje = $esRevisionGr ? 'GR rechazado y devuelto al productor.' : 'Orden de compra RECHAZADA.';
             $this->orden_compra->estado_id = 3;
             $this->orden_compra->save();
+            $this->ocJuridicaRechazada($this->orden_compra, $esRevisionGr);
             return redirect()->route('orden-compra')->with('success', $mensaje);
         }
 
