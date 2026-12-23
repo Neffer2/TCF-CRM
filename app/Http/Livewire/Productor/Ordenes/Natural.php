@@ -594,20 +594,16 @@ class Natural extends Component
 
     // Calcula los límites de cantidad y valores para el item seleccionado
     public function getItemLimite(){
-        if (empty($this->item_presupuesto) || empty($this->item_presupuesto)){
+        if (empty($this->item_presupuesto)){
             return;
         }
         // Trae información del item seleccionado
         $item_info = $this->items_presupuesto->where('id', $this->item_presupuesto)->first();
 
-        /* LIMITES: LOS LIMITES OMITEN LOS ITEMS DE LA OC ACTUAL SI ES ACTUALIZACIÓN */
-        if($this->queriedOrden){
-            $this->limiteCantidad = (($item_info->cantidad * $item_info->dia * $item_info->otros) - $item_info->consumidos()->where('oc_id', '!=', $this->queriedOrden->id)->get()->sum('cant_oc'));
-            $this->limiteValorTotal = ($item_info->v_total - $item_info->consumidos()->where('oc_id', '!=', $this->queriedOrden->id)->get()->sum('vtotal_oc'));
-        }else {
-            $this->limiteCantidad = (($item_info->cantidad * $item_info->dia * $item_info->otros) - $item_info->consumidos()->get()->sum('cant_oc'));
-            $this->limiteValorTotal = ($item_info->v_total - $item_info->consumidos()->get()->sum('vtotal_oc'));
-        }
+        if (!$item_info) return;
+        $saldo = $item_info->saldoParaOrdenCompra($this->queriedOrden?->id);
+        $this->limiteCantidad = $saldo['cantidad'];
+        $this->limiteValorTotal = $saldo['valor'];
 
         $this->limiteDias = $item_info->dia;
         $this->limiteOtros = $item_info->otros;

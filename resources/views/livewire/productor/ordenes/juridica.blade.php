@@ -415,7 +415,7 @@
                                 <select wire:model.lazy="item" class="form-control" @if (!is_null($selectedItem)) disabled @endif>
                                     <option value="">Seleccionar</option>
                                     @foreach ($presupuesto->presupuestoItems as $key => $presupuestoItem)
-                                        @if (!$presupuestoItem->evento)
+                                        @if ($presupuestoItem->tieneSaldoParaOrdenCompra($orden_compra?->id))
                                             @php 
                                                 $itemProveedor = @unserialize($presupuestoItem->proveedor) ? unserialize($presupuestoItem->proveedor) : $presupuestoItem->proveedor; 
                                             @endphp

@@ -10,6 +10,38 @@ class ItemPresupuesto extends Model
     use HasFactory;
     protected $table = "items_presupuesto";
 
+    // Las órdenes rechazadas/anuladas (estado 6) no consumen el presupuesto.
+    public function saldoParaOrdenCompra($excluirOrdenId = null): array
+    {
+        $consumos = $this->consumidos()
+            ->whereHas('OrdenCompra', function ($orden) {
+                $orden->where(function ($estados) {
+                    $estados->where('estado_id', '<>', 6)->orWhereNull('estado_id');
+                });
+            });
+
+        if ($excluirOrdenId !== null) {
+            $consumos->where('oc_id', '<>', $excluirOrdenId);
+        }
+
+        $totales = $consumos->selectRaw('COALESCE(SUM(cant_oc), 0) as cantidad, COALESCE(SUM(vtotal_oc), 0) as valor')->first();
+
+        return [
+            'cantidad' => max(0, (float) $this->cantidad * (float) $this->dia * (float) $this->otros - (float) $totales->cantidad),
+            'valor' => max(0, (float) $this->v_total - (float) $totales->valor),
+        ];
+    }
+
+    public function tieneSaldoParaOrdenCompra($excluirOrdenId = null): bool
+    {
+        if (!$this->disponible || $this->evento) {
+            return false;
+        }
+
+        $saldo = $this->saldoParaOrdenCompra($excluirOrdenId);
+        return $saldo['cantidad'] > 0 && $saldo['valor'] > 0;
+    }
+
     public function mesDescription (){
         return $this->hasOne(Mes::class, 'id', 'mes');
     }

@@ -12,17 +12,20 @@
                         <th class="font-weight-bold font-table bg-gradient-warning text-white">PROVEEDOR</th>
                         <th class="font-weight-bold font-table bg-gradient-warning text-white">V. UNITARIO</th>
                         <th class="font-weight-bold font-table bg-gradient-warning text-white">V. TOTAL</th>
+                        <th class="font-weight-bold font-table bg-gradient-warning text-white">CANT. PENDIENTE</th>
+                        <th class="font-weight-bold font-table bg-gradient-warning text-white">VALOR PENDIENTE</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($presupuesto->presupuestoItems as $presupuestoItem)
                         @if($presupuestoItem->evento)
                             <tr>
-                                <td colspan="8" class="font-weight-bold font-table text-center bg-gradient-info text-white">
+                                <td colspan="10" class="font-weight-bold font-table text-center bg-gradient-info text-white">
                                     {{ $presupuestoItem->descripcion }}
                                 </td>
                             </tr>
                         @else
+                            @php $saldo = $presupuestoItem->saldoParaOrdenCompra(); @endphp
                             <tr @if (!($presupuestoItem->disponible)) style="text-decoration: line-through;" @endif>
                                 {{-- Muestra el num_item que le pertenece a ESTE ítem --}}
                                 <td class="font-weight-bold font-table">{{ $presupuestoItem->num_item }}</td>
@@ -49,13 +52,15 @@
                                 </td>
                                 <td class="font-weight-bold font-table">$ {{ number_format($presupuestoItem->v_unitario) }}</td>
                                 <td class="font-weight-bold font-table">$ {{ number_format($presupuestoItem->v_total) }}</td>
+                                <td class="font-weight-bold font-table">{{ $presupuestoItem->disponible ? $saldo['cantidad'] : 0 }}</td>
+                                <td class="font-weight-bold font-table">$ {{ number_format($presupuestoItem->disponible ? $saldo['valor'] : 0) }}</td>
                             </tr>
                         @endif
                     @endforeach
                 </tbody>
                 <tfoot class="border-0">
                     <tr>
-                        <th class="font-weight-bold font-table bg-gradient-warning text-white text-center" colspan="7">TOTAL COSTO INTERNO: </th>
+                        <th class="font-weight-bold font-table bg-gradient-warning text-white text-center" colspan="9">TOTAL COSTO INTERNO: </th>
                         <th class="font-weight-bold font-table bg-gradient-success text-white">$ {{ number_format($presupuesto->costos_proy) }} </th>
                     </tr>
                 </tfoot>
@@ -95,16 +100,19 @@
             </div>
         </div>
 
-        <div x-data="navControl" class="mt-4">
+        <div wire:key="recursos-{{ $id_presupuesto }}-{{ $tieneSaldo ? 'saldo' : 'sin-saldo' }}" x-data="navControl(@json($tieneSaldo))" class="mt-4">
             <ul class="nav nav-tabs">
+                @if ($tieneSaldo)
                 <li class="nav-item">
                     <a class="nav-link" aria-current="page" href="#" x-on:click.prevent="toggleMain(1)" x-bind:class="show ? 'active' : ''"><h6>NUEVA OC</h6></a>
                 </li>
+                @endif
                 <li class="nav-item">
                     <a class="nav-link" href="#" x-on:click.prevent="toggleMain(2)" x-bind:class="!show ? 'active' : ''"><h6>GENERADAS</h6></a>
                 </li>
             </ul>
 
+            @if ($tieneSaldo)
             <div id="nueva-oc" x-show="show" x-transition>
                 <div class="card-body py-2">
                     <div class="row">
@@ -123,6 +131,7 @@
                     @livewire('productor.ordenes.juridica', ['presupuesto' => $presupuesto], key("juridica".$presupuesto->id))
                 </div>
             </div>
+            @endif
 
             <div id="generadas" x-show="!show" x-transition>
                 <div class="row" style="font-size: 12px;">
@@ -186,10 +195,10 @@
     @endif
 </div>
     <script>
-        function navControl (){
+        function navControl (tieneSaldo){
             return {
-                show: true,
-                currentTab: 1,
+                show: tieneSaldo,
+                currentTab: tieneSaldo ? 1 : 2,
 
                 showJuridica: false,
                 selectOc: false,

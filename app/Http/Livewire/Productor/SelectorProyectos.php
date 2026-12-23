@@ -23,24 +23,34 @@ class SelectorProyectos extends Component
         abort_if($fechaInicio === null, 500, 'No se configuró la fecha de inicio del último año.');
 
         // Guardar datos simples evita volver a consultar modelos al hidratar Livewire.
-        $this->proyectos = PresupuestoProyecto::select('id', 'id_gestion', 'cod_cc')
-            ->with('gestion:id,nom_proyecto_cot')
+        $this->proyectos = PresupuestoProyecto::select('id', 'id_gestion', 'cod_cc', 'estado_id')
+            ->with(['gestion:id,nom_proyecto_cot', 'presupuestoItems'])
+            ->withCount(['baseComercial as bases_cerradas_count' => function ($query) {
+                $query->where('id_estado', 1);
+            }])
+            ->withCount('ordenesJuridicasPendientes as ordenes_pendientes_count')
             ->where('productor', Auth::id())
             ->where('fecha_cc', '>=', $fechaInicio)
-            ->whereHas('baseComercial', function ($query) {
-                $query->where(function ($estados) {
-                    $estados->where('id_estado', '<>', 1)->orWhereNull('id_estado');
-                });
-            })
+            ->whereHas('baseComercial')
             ->orderByDesc('id')
             ->get()
+            ->filter(function ($proyecto) {
+                if (!$proyecto->bases_cerradas_count) {
+                    return true;
+                }
+
+                // La última OC debe seguir visible hasta llegar a contabilidad o ser anulada.
+                return (int) $proyecto->estado_id === 1
+                    && ($proyecto->ordenes_pendientes_count > 0
+                        || $proyecto->presupuestoItems->contains(fn ($item) => $item->tieneSaldoParaOrdenCompra()));
+            })
             ->map(function ($proyecto) {
                 return [
                     'id' => $proyecto->id,
                     'codigo' => $proyecto->cod_cc,
                     'nombre' => $proyecto->gestion->nom_proyecto_cot ?? 'Proyecto sin nombre',
                 ];
-            })->all();
+            })->values()->all();
 
         $this->proyectoId = $this->proyectos[0]['id'] ?? null;
     }

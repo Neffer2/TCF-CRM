@@ -34,6 +34,12 @@ class PresupuestoProyecto extends Model
         return $this->hasMany(OrdenCompra::class, 'presupuesto_id', 'id'); 
     }
 
+    public function ordenesJuridicasPendientes(){
+        return $this->ordenesCompra()
+            ->where('tipo_oc', 1)
+            ->whereNotIn('estado_id', [5, 6]);
+    }
+
     public function productor_info(){
         return $this->hasOne(User::class, 'id', 'productor');
     }

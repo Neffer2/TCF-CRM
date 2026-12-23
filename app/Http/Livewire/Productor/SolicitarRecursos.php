@@ -19,7 +19,9 @@ class SolicitarRecursos extends Component
     public function render()
     {
         $this->verifyStatus();
-        return view('livewire.productor.solicitar-recursos');
+        $tieneSaldo = $this->presupuesto?->presupuestoItems
+            ->contains(fn ($item) => $item->tieneSaldoParaOrdenCompra()) ?? false;
+        return view('livewire.productor.solicitar-recursos', compact('tieneSaldo'));
     }
 
     // Se ejecuta al montar el componente, carga el presupuesto y los proveedores
@@ -53,8 +55,6 @@ class SolicitarRecursos extends Component
 
     // Verifica si el presupuesto está aprobado (estado_id == 1)
     public function verifyStatus(){
-        if ($this->presupuesto->estado_id == 1){
-            $this->verifyPresupuesto = true;
-        }
+        $this->verifyPresupuesto = (int) $this->presupuesto?->estado_id === 1;
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Productor\Ordenes;
 
 use Livewire\Component;
 use App\Models\OrdenCompra;
+use App\Models\PresupuestoProyecto;
 use App\Models\OcItem;
 use App\Models\Proveedor;
 use App\Traits\Email;
@@ -183,6 +184,27 @@ class Juridica extends Component
         return $validator;
     }
 
+    private function validarSaldoItems($presupuesto): bool
+    {
+        $consumos = collect($this->ocItems)->groupBy('item');
+        foreach ($consumos as $itemId => $filas) {
+            $item = $presupuesto->presupuestoItems->find($itemId);
+            if (!$item || !$item->tieneSaldoParaOrdenCompra($this->orden_compra?->id)) {
+                $this->addError('customError', 'Uno de los ítems ya no tiene saldo disponible.');
+                return false;
+            }
+
+            $saldo = $item->saldoParaOrdenCompra($this->orden_compra?->id);
+            $cantidad = $filas->sum('cant');
+            $valor = $filas->sum('vTotal');
+            if ($cantidad <= 0 || $valor <= 0 || $cantidad > $saldo['cantidad'] || $valor > $saldo['valor']) {
+                $this->addError('customError', "El ítem {$item->num_item} supera el saldo disponible.");
+                return false;
+            }
+        }
+        return true;
+    }
+
     /*
         * Trae y muestra la orden de compra de la base de datos (si ya está creada).
     */
@@ -280,41 +302,40 @@ class Juridica extends Component
             return redirect()->back();
         }
 
-        if ($this->orden_compra) {
+        $orden = DB::transaction(function () {
+            $presupuesto = PresupuestoProyecto::lockForUpdate()->findOrFail($this->presupuesto->id);
+            if ((int) $presupuesto->estado_id !== 1 || !$this->validarSaldoItems($presupuesto)) {
+                $this->addError('customError', 'El presupuesto no está aprobado o sus ítems no tienen saldo suficiente.');
+                return null;
+            }
 
-            // Actualiza la OC existente
-            $this->orden_compra->estado_id = 8;
-            $this->orden_compra->fecha_envio_produccion = now();
-            $this->orden_compra->proveedor_id = $this->proveedor;
-            $this->orden_compra->justificacion_productor = $this->justificacion_productor;
-            $this->orden_compra->archivo_cot = $this->file_cot->store('public/ordenes_juridicas');
-            $this->orden_compra->porcentaje = $this->porcentaje;
-            $this->orden_compra->negociacion = $this->negociacion;
+            if ($this->orden_compra) {
+                $orden = $this->orden_compra;
+            } else {
+                $orden = new OrdenCompra;
+                $orden->tipo_oc = 1;
+                $orden->presupuesto_id = $presupuesto->id;
+            }
 
-            $this->orden_compra->save();
-
-            $this->deleteItems($this->orden_compra->id);
-            $this->storeItems($this->orden_compra->id);
-            $orden = $this->orden_compra;
-
-        } else {
-
-            // Crea una nueva OC
-            $orden = new OrdenCompra;
-
-            $orden->tipo_oc = 1;
             $orden->estado_id = 8;
             $orden->fecha_envio_produccion = now();
-            $orden->presupuesto_id = $this->presupuesto->id;
             $orden->proveedor_id = $this->proveedor;
             $orden->justificacion_productor = $this->justificacion_productor;
             $orden->archivo_cot = $this->file_cot->store('public/ordenes_juridicas');
             $orden->porcentaje = $this->porcentaje;
             $orden->negociacion = $this->negociacion;
-
             $orden->save();
 
+            if ($this->orden_compra) {
+                $this->deleteItems($orden->id);
+            }
             $this->storeItems($orden->id);
+
+            return $orden;
+        });
+
+        if (!$orden) {
+            return;
         }
 
         $this->ocJuridicaSolicitudAprobacion($orden);
@@ -551,20 +572,11 @@ class Juridica extends Component
             return redirect()->back();
         }
 
-        // Calcula cantidades y valores disponibles
-        $contCant = 0;
-        $acumVTotal = 0;
-        foreach ($dbItemPresto->consumidos as $item) {
-            if (!($item->OrdenCompra->estado_id == 6)){
-                $contCant += $item->cant_oc;
-                $acumVTotal += $item->vtotal_oc;
-            }
-        }
+        $saldo = $dbItemPresto->saldoParaOrdenCompra($this->orden_compra?->id);
+        $this->cant = $saldo['cantidad'];
+        $this->vTotal = $saldo['valor'];
 
-        $this->cant = (($dbItemPresto->cantidad * $dbItemPresto->dia * $dbItemPresto->otros) - $contCant);
-        $this->vTotal = ($dbItemPresto->v_total - $acumVTotal);
-
-        if ($this->cant == 0 || $this->vTotal == 0){
+        if ($this->cant <= 0 || $this->vTotal <= 0){
             $this->addError('customError', 'Este item ya fué consumido.');
             $this->resetFields();
             return redirect()->back();

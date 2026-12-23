@@ -104,8 +104,7 @@ class Presupuesto extends Component
 
     private function soloLectura(): bool
     {
-        return in_array(Auth::user()->rol, [2, 5])
-            && Base_comercial::where('id_gestion', $this->id_gestion)
+        return Base_comercial::where('id_gestion', $this->id_gestion)
                 ->where('id_estado', 1)->exists();
     }
 
@@ -1378,4 +1377,4 @@ class Presupuesto extends Component
             }
         }
     }
-} 
+}
